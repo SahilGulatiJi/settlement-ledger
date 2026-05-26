@@ -131,18 +131,28 @@
   details .entry { padding: 6px 0; }
   details .entry .amount { font-size: 0.9rem; }
   details .entry .meta { font-size: 0.75rem; }
+  /* View-only mode: hide all edit controls */
+  body.view-mode .edit-only { display: none !important; }
+  body.view-mode .view-badge { display: inline-block; }
+  .view-badge {
+    display: none;
+    background: #d6f5e3; color: #22543d;
+    padding: 2px 10px; border-radius: 12px;
+    font-size: 0.75rem; margin-left: 8px;
+    vertical-align: middle;
+  }
 </style>
 </head>
 <body>
 
-<h1>💸 Settlement Ledger</h1>
+<h1>💸 Settlement Ledger <span class="view-badge">View only</span></h1>
 
 <div class="card summary">
   <h2>Settlement Status</h2>
   <div id="summary-content">Loading…</div>
 </div>
 
-<div class="card">
+<div class="card edit-only">
   <h2>Settings</h2>
   <div class="live-rate" id="live-rate">
     <span>Live USD→INR: <b id="live-value">…</b> <span class="timestamp" id="live-ts"></span></span>
@@ -167,9 +177,17 @@
   <div id="rate-updated" style="font-size:0.75rem; color:#718096; margin-top:6px;"></div>
 </div>
 
+<div class="card" id="rate-display" style="display:none;">
+  <div style="font-size:0.85rem; color:#4a5568;">
+    Exchange rate: <b id="rate-display-value">—</b> INR/USD ·
+    Yogesh advance: <b id="advance-display-value">—</b>
+  </div>
+  <div id="rate-updated-view" style="font-size:0.75rem; color:#718096; margin-top:4px;"></div>
+</div>
+
 <div class="action-row">
   <button class="secondary" onclick="openLedgers()">📊 View Full Ledgers</button>
-  <button class="secondary" onclick="importHistorical()" id="import-btn">📥 Import Historical Data (61 entries)</button>
+  <button class="secondary edit-only" onclick="importHistorical()" id="import-btn">📥 Import Historical Data (61 entries)</button>
 </div>
 
 <div class="tabs">
@@ -180,7 +198,7 @@
 
 <div class="card">
   <h2 id="section-title">Sahil — INR paid for Mudi</h2>
-  <div class="form">
+  <div class="form edit-only">
     <input type="number" id="form-amount" placeholder="Amount" step="0.01">
     <input type="date"   id="form-date">
     <input type="text"   id="form-comment" placeholder="Comment (optional)" class="full">
@@ -212,6 +230,13 @@ let state = { rate: 90, yogeshAdvance: 17000, rateUpdatedAt: '', entries: [] };
 let liveRate = null;
 let liveRateDate = '';
 let currentPerson = 'sahil';
+
+// View-only mode detection (URL ?view=1)
+const VIEW_MODE = new URLSearchParams(window.location.search).get('view') === '1';
+if (VIEW_MODE) {
+  document.body.classList.add('view-mode');
+  document.getElementById('rate-display').style.display = '';
+}
 
 const PERSON_CONFIG = {
   sahil:  { label: 'Sahil — INR paid for Mudi',             currency: 'INR' },
@@ -291,6 +316,13 @@ async function load() {
     const ts = state.rateUpdatedAt;
     document.getElementById('rate-updated').textContent =
       ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : 'Rate not yet updated';
+    // Populate view-mode rate display
+    if (VIEW_MODE) {
+      document.getElementById('rate-display-value').textContent = state.rate;
+      document.getElementById('advance-display-value').textContent = fmtUsd(state.yogeshAdvance);
+      document.getElementById('rate-updated-view').textContent =
+        ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : '';
+    }
     // Hide import button if server flag says historical data imported
     const btn = document.getElementById('import-btn');
     btn.style.display = state.historicalImported ? 'none' : '';
@@ -368,7 +400,7 @@ function renderSection() {
             <div class="amount ${e.amount<0?'neg':''}">${fmtSigned(e.amount)}</div>
             <div class="meta">${e.date || 'no date'}${e.comment ? ' · ' + escapeHtml(e.comment) : ''}</div>
           </div>
-          <button class="delete" onclick="deleteEntry('${e.id}')">Delete</button>
+          <button class="delete edit-only" onclick="deleteEntry('${e.id}')">Delete</button>
         </div>
       `).join('');
 
