@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settlement Ledger</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f7fa; color: #1a202c;
+    padding: 16px; max-width: 760px; margin: 0 auto; padding-bottom: 80px;
+  }
+  h1 { font-size: 1.3rem; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin-bottom: 10px; color: #2d3748; }
+  h3 { font-size: 0.95rem; margin-bottom: 8px; color: #2d3748; }
+  .card {
+    background: white; border-radius: 12px; padding: 16px;
+    margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .summary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+  .summary h2 { color: white; }
+  .summary .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.18); }
+  .summary .row:last-of-type { border-bottom: none; }
+  .summary .net { margin-top: 8px; padding-top: 12px; border-top: 2px solid rgba(255,255,255,0.4); font-weight: 600; font-size: 1.05rem; }
+  .summary .totals { font-size: 0.78rem; opacity: 0.85; margin-top: 10px; line-height: 1.5; }
+  .settings { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .settings > div { flex: 1; min-width: 110px; }
+  .settings label { display: block; font-size: 0.75rem; color: #718096; margin-bottom: 4px; }
+  .live-rate {
+    background: #edf2f7; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; flex-wrap: wrap;
+  }
+  .live-rate b { color: #2b6cb0; }
+  .live-rate .timestamp { color: #718096; font-size: 0.75rem; }
+  input, select, button {
+    padding: 9px 11px; border: 1px solid #cbd5e0; border-radius: 6px;
+    font-size: 0.95rem; font-family: inherit; width: 100%;
+  }
+  input:focus, select:focus { outline: none; border-color: #667eea; }
+  button {
+    background: #667eea; color: white; border: none; cursor: pointer;
+    font-weight: 500; width: auto; padding: 9px 14px;
+  }
+  button:hover { background: #5a67d8; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: white; color: #4a5568; border: 1px solid #cbd5e0; }
+  button.secondary:hover { background: #f7fafc; }
+  button.small { padding: 5px 10px; font-size: 0.8rem; }
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab {
+    flex: 1; padding: 10px 6px; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer;
+    text-align: center; font-weight: 500; font-size: 0.9rem;
+  }
+  .tab.active { background: #667eea; color: white; border-color: #667eea; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .form .full { grid-column: span 2; }
+  .entry {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 8px; border-bottom: 1px solid #edf2f7;
+  }
+  .entry:last-child { border-bottom: none; }
+  .entry .info { flex: 1; min-width: 0; }
+  .entry .amount { font-weight: 600; font-size: 1rem; }
+  .entry .amount.neg { color: #38a169; }
+  .entry .meta {
+    font-size: 0.8rem; color: #718096; margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .entry button.delete {
+    background: white; color: #e53e3e; border: 1px solid #fed7d7;
+    padding: 5px 10px; font-size: 0.8rem; flex-shrink: 0; margin-left: 8px;
+  }
+  .entry button.delete:hover { background: #fff5f5; }
+  .subtotal {
+    padding: 10px; background: #f7fafc; border-radius: 6px;
+    font-weight: 600; text-align: right; margin-top: 10px; font-size: 0.95rem;
+  }
+  .status {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #2d3748; color: white; padding: 8px 18px; border-radius: 24px;
+    font-size: 0.85rem; opacity: 0; transition: opacity 0.3s; z-index: 100;
+    max-width: 90%; text-align: center;
+  }
+  .status.show { opacity: 1; }
+  .status.err { background: #c53030; }
+  .empty { text-align: center; color: #a0aec0; padding: 24px; font-style: italic; }
+  .pill {
+    display: inline-block; background: rgba(255,255,255,0.2);
+    padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin-left: 6px;
+  }
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: none; align-items: flex-start; justify-content: center;
+    z-index: 200; padding: 20px; overflow-y: auto;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; padding: 20px;
+    max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-header h2 { margin: 0; }
+  .modal-close {
+    background: none; color: #718096; border: none; font-size: 1.5rem;
+    cursor: pointer; padding: 0 4px; width: auto;
+  }
+  .ledger-section {
+    border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;
+    margin-bottom: 14px;
+  }
+  .ledger-section h3 { display: flex; justify-content: space-between; }
+  .balance-line {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 0.9rem; border-bottom: 1px dashed #edf2f7;
+  }
+  .balance-line:last-child { border-bottom: none; }
+  .balance-line.summary-line { font-weight: 600; color: #2d3748; padding-top: 10px; border-top: 2px solid #cbd5e0; margin-top: 6px; }
+  .balance-line.owed { color: #38a169; }
+  .balance-line.owes { color: #c53030; }
+  .person-badge {
+    background: #edf2f7; padding: 2px 8px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 400; color: #4a5568;
+  }
+  details { margin-top: 10px; }
+  details summary { cursor: pointer; color: #4a5568; font-size: 0.85rem; padding: 6px 0; }
+  details .entry { padding: 6px 0; }
+  details .entry .amount { font-size: 0.9rem; }
+  details .entry .meta { font-size: 0.75rem; }
+</style>
+</head>
+<body>
+
+<h1>💸 Settlement Ledger</h1>
+
+<div class="card summary">
+  <h2>Settlement Status</h2>
+  <div id="summary-content">Loading…</div>
+</div>
+
+<div class="card">
+  <h2>Settings</h2>
+  <div class="live-rate" id="live-rate">
+    <span>Live USD→INR: <b id="live-value">…</b> <span class="timestamp" id="live-ts"></span></span>
+    <div style="display:flex; gap:6px;">
+      <button class="small secondary" onclick="fetchLiveRate(true)">Refresh</button>
+      <button class="small" onclick="useLiveRate()">Use this rate</button>
+    </div>
+  </div>
+  <div class="settings">
+    <div>
+      <label>Exchange rate (INR per USD)</label>
+      <input type="number" id="rate" step="0.01">
+    </div>
+    <div>
+      <label>Yogesh's advance (USD)</label>
+      <input type="number" id="advance" step="0.01">
+    </div>
+    <div style="flex:0 0 auto;">
+      <button onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+  <div id="rate-updated" style="font-size:0.75rem; color:#718096; margin-top:6px;"></div>
+</div>
+
+<div class="action-row">
+  <button class="secondary" onclick="openLedgers()">📊 View Full Ledgers</button>
+  <button class="secondary" onclick="importHistorical()" id="import-btn">📥 Import Historical Data (61 entries)</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-person="sahil"  onclick="switchTab('sahil')">Sahil (INR)</div>
+  <div class="tab"        data-person="mudi"   onclick="switchTab('mudi')">Mudi (USD)</div>
+  <div class="tab"        data-person="yogesh" onclick="switchTab('yogesh')">Yogesh (USD)</div>
+</div>
+
+<div class="card">
+  <h2 id="section-title">Sahil — INR paid for Mudi</h2>
+  <div class="form">
+    <input type="number" id="form-amount" placeholder="Amount" step="0.01">
+    <input type="date"   id="form-date">
+    <input type="text"   id="form-comment" placeholder="Comment (optional)" class="full">
+    <button onclick="addEntry()" class="full">Add Entry</button>
+  </div>
+  <div id="entries"></div>
+  <div class="subtotal" id="subtotal">Subtotal: —</div>
+</div>
+
+<!-- Ledger Modal -->
+<div class="modal-bg" id="ledger-modal" onclick="if(event.target===this)closeLedgers()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📊 Individual Ledgers</h2>
+      <button class="modal-close" onclick="closeLedgers()">×</button>
+    </div>
+    <div id="ledger-content"></div>
+  </div>
+</div>
+
+<div class="status" id="status"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbxlotgUOx_O1jWH46RUzvAn2MLGkev9Qw7iU-XSLZLcKJ01btFIQirDx8FxG4lSbqjX/exec';
+
+const HISTORICAL_DATA = [{"person":"sahil","currency":"INR","amount":11500.0,"date":"2025-05-13","comment":""},{"person":"sahil","currency":"INR","amount":40000.0,"date":"2025-05-13","comment":""},{"person":"sahil","currency":"INR","amount":11850.0,"date":"2025-06-02","comment":""},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2025-06-06","comment":""},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2025-06-11","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2025-07-07","comment":""},{"person":"sahil","currency":"INR","amount":11998.0,"date":"2025-07-12","comment":""},{"person":"sahil","currency":"INR","amount":37000.0,"date":"2025-07-21","comment":""},{"person":"sahil","currency":"INR","amount":47000.0,"date":"2025-07-23","comment":""},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2025-07-26","comment":""},{"person":"sahil","currency":"INR","amount":73000.0,"date":"2025-08-07","comment":""},{"person":"sahil","currency":"INR","amount":20000.0,"date":"2025-09-13","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2025-10-29","comment":""},{"person":"sahil","currency":"INR","amount":3599.0,"date":"2025-11-05","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2025-11-29","comment":""},{"person":"sahil","currency":"INR","amount":15000.0,"date":"2025-12-12","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2026-01-01","comment":""},{"person":"sahil","currency":"INR","amount":7259.0,"date":"2026-01-26","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2026-01-28","comment":""},{"person":"sahil","currency":"INR","amount":490082.0,"date":"2026-01-28","comment":"Yogesh to Pay"},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2026-02-12","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2026-02-12","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":58000.0,"date":"2026-02-13","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":40000.0,"date":"2026-02-25","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":80000.0,"date":"2026-03-04","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":24010.0,"date":"2026-03-28","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2026-04-16","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":22400.0,"date":"2026-04-28","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":25400.0,"date":"2026-05-26","comment":"Mudi"},{"person":"mudi","currency":"USD","amount":750.0,"date":"2025-06-07","comment":""},{"person":"mudi","currency":"USD","amount":885.56,"date":"2025-06-11","comment":""},{"person":"mudi","currency":"USD","amount":3839.22,"date":"","comment":""},{"person":"mudi","currency":"USD","amount":139.37,"date":"","comment":""},{"person":"mudi","currency":"USD","amount":176.69,"date":"2025-10-23","comment":""},{"person":"mudi","currency":"USD","amount":13.08,"date":"2025-11-21","comment":""},{"person":"mudi","currency":"USD","amount":310.0,"date":"2025-11-29","comment":"Pickeball paddle"},{"person":"mudi","currency":"USD","amount":108.82,"date":"2025-12-23","comment":""},{"person":"mudi","currency":"USD","amount":1461.7,"date":"2026-01-11","comment":""},{"person":"mudi","currency":"USD","amount":2000.0,"date":"2026-01-12","comment":""},{"person":"mudi","currency":"USD","amount":563.14,"date":"2026-01-23","comment":""},{"person":"mudi","currency":"USD","amount":6212.17,"date":"2026-02-18","comment":""},{"person":"mudi","currency":"USD","amount":889.54,"date":"2026-02-24","comment":""},{"person":"mudi","currency":"USD","amount":297.34,"date":"2026-04-24","comment":""},{"person":"mudi","currency":"USD","amount":155.26,"date":"2026-05-12","comment":""},{"person":"mudi","currency":"USD","amount":381.72,"date":"2026-05-21","comment":""},{"person":"yogesh","currency":"USD","amount":127.61,"date":"2025-12-07","comment":""},{"person":"yogesh","currency":"USD","amount":44.41,"date":"2025-12-07","comment":""},{"person":"yogesh","currency":"USD","amount":144.66,"date":"2025-12-06","comment":""},{"person":"yogesh","currency":"USD","amount":4.7,"date":"2025-11-27","comment":""},{"person":"yogesh","currency":"USD","amount":122.44,"date":"2025-12-10","comment":""},{"person":"yogesh","currency":"USD","amount":310.0,"date":"2025-11-29","comment":"Pickle all paddle"},{"person":"yogesh","currency":"USD","amount":245.92,"date":"2026-01-05","comment":""},{"person":"yogesh","currency":"USD","amount":493.8,"date":"2026-01-04","comment":""},{"person":"yogesh","currency":"USD","amount":3155.4,"date":"","comment":"Mobile and other personal expense"},{"person":"yogesh","currency":"USD","amount":5112.74,"date":"","comment":"Vietnam expense overall"},{"person":"yogesh","currency":"USD","amount":5445.355,"date":"","comment":"Transferred to sahil"},{"person":"yogesh","currency":"USD","amount":-33.26,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":-96.29,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":-32.9,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":-109.03,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":33.86,"date":"","comment":"Swiggy"}];
+
+let state = { rate: 90, yogeshAdvance: 17000, rateUpdatedAt: '', entries: [] };
+let liveRate = null;
+let liveRateDate = '';
+let currentPerson = 'sahil';
+
+const PERSON_CONFIG = {
+  sahil:  { label: 'Sahil — INR paid for Mudi',             currency: 'INR' },
+  mudi:   { label: 'Mudi — USD paid back (Sahil + Yogesh)', currency: 'USD' },
+  yogesh: { label: 'Yogesh — USD spent from advance',       currency: 'USD' }
+};
+
+function showStatus(msg, isErr) {
+  const s = document.getElementById('status');
+  s.textContent = msg;
+  s.classList.toggle('err', !!isErr);
+  s.classList.add('show');
+  clearTimeout(s._t);
+  s._t = setTimeout(() => s.classList.remove('show'), isErr ? 4000 : 1800);
+}
+
+async function api(payload) {
+  const opts = payload ? {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  } : { method: 'GET', redirect: 'follow' };
+  const r = await fetch(API_URL, opts);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function fetchLiveRate(showStatusMsg) {
+  const sources = [
+    { name:'fawazahmed', url:'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+      parse: d => ({ rate: d.usd.inr, date: d.date }) },
+    { name:'er-api', url:'https://open.er-api.com/v6/latest/USD',
+      parse: d => ({ rate: d.rates.INR, date: (d.time_last_update_utc||'').split(' ').slice(0,4).join(' ') }) }
+  ];
+  for (const s of sources) {
+    try {
+      const r = await fetch(s.url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const parsed = s.parse(d);
+      if (parsed.rate) {
+        liveRate = parsed.rate;
+        liveRateDate = parsed.date;
+        document.getElementById('live-value').textContent = parsed.rate.toFixed(4);
+        document.getElementById('live-ts').textContent = '(' + parsed.date + ' · ' + s.name + ')';
+        if (showStatusMsg) showStatus('Live rate refreshed');
+        return;
+      }
+    } catch(e) { /* try next */ }
+  }
+  document.getElementById('live-value').textContent = 'unavailable';
+  document.getElementById('live-ts').textContent = '';
+  if (showStatusMsg) showStatus('Could not fetch live rate', true);
+}
+
+async function useLiveRate() {
+  if (!liveRate) { showStatus('No live rate available', true); return; }
+  document.getElementById('rate').value = liveRate.toFixed(4);
+  try {
+    showStatus('Updating rate…');
+    await api({ action: 'updateSettings',
+      rate: liveRate,
+      yogeshAdvance: parseFloat(document.getElementById('advance').value) || state.yogeshAdvance,
+      source: 'live:' + liveRateDate });
+    await load();
+    showStatus('Rate updated to ' + liveRate.toFixed(4));
+  } catch(e) { showStatus('Update failed: ' + e.message, true); }
+}
+
+async function load() {
+  try {
+    const data = await api(null);
+    state = data;
+    document.getElementById('rate').value = state.rate;
+    document.getElementById('advance').value = state.yogeshAdvance;
+    const ts = state.rateUpdatedAt;
+    document.getElementById('rate-updated').textContent =
+      ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : 'Rate not yet updated';
+    // Hide import button if server flag says historical data imported
+    const btn = document.getElementById('import-btn');
+    btn.style.display = state.historicalImported ? 'none' : '';
+    render();
+  } catch (e) {
+    showStatus('Load failed: ' + e.message, true);
+  }
+}
+
+function totals() {
+  const sum = p => state.entries.filter(e => e.person === p).reduce((a,b) => a + Number(b.amount), 0);
+  return { sahil: sum('sahil'), mudi: sum('mudi'), yogesh: sum('yogesh') };
+}
+
+function fmtUsd(v) { return '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtInr(v) { return '₹' + Math.abs(v).toLocaleString('en-IN', {maximumFractionDigits:0}); }
+function fmtUsdSigned(v) { return (v<0?'-':'') + fmtUsd(v); }
+function fmtInrSigned(v) { return (v<0?'-':'') + fmtInr(v); }
+
+function calcBalances() {
+  const t = totals();
+  const rate = Number(state.rate) || 90;
+  const adv = Number(state.yogeshAdvance) || 0;
+  const sahilInUsd = t.sahil / rate;
+  const mudiToSahil = t.mudi - t.yogesh;
+  const mudiOwesSahil = sahilInUsd - mudiToSahil;
+  const mudiOwesYogesh = adv - t.yogesh;
+  return { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh };
+}
+
+function renderSummary() {
+  const b = calcBalances();
+  const { t, rate, adv, mudiOwesSahil, mudiOwesYogesh } = b;
+  const netMudi = mudiOwesSahil + mudiOwesYogesh;
+
+  const lineSahil = mudiOwesSahil >= 0
+    ? `<span>Mudi owes Sahil</span><span>${fmtUsd(mudiOwesSahil)} <span class="pill">${fmtInr(mudiOwesSahil*rate)}</span></span>`
+    : `<span>Sahil owes Mudi</span><span>${fmtUsd(mudiOwesSahil)} <span class="pill">${fmtInr(mudiOwesSahil*rate)}</span></span>`;
+  const lineYogesh = mudiOwesYogesh >= 0
+    ? `<span>Mudi owes Yogesh</span><span>${fmtUsd(mudiOwesYogesh)} <span class="pill">${fmtInr(mudiOwesYogesh*rate)}</span></span>`
+    : `<span>Yogesh owes Mudi</span><span>${fmtUsd(mudiOwesYogesh)} <span class="pill">${fmtInr(mudiOwesYogesh*rate)}</span></span>`;
+  const lineNet = netMudi >= 0
+    ? `<span>Mudi's total outstanding</span><span>${fmtUsd(netMudi)} <span class="pill">${fmtInr(netMudi*rate)}</span></span>`
+    : `<span>Mudi in credit by</span><span>${fmtUsd(netMudi)} <span class="pill">${fmtInr(netMudi*rate)}</span></span>`;
+
+  document.getElementById('summary-content').innerHTML = `
+    <div class="row">${lineSahil}</div>
+    <div class="row">${lineYogesh}</div>
+    <div class="row net">${lineNet}</div>
+    <div class="totals">
+      Sahil paid: ${fmtInr(t.sahil)} · Mudi paid: ${fmtUsd(t.mudi)} · Yogesh spent: ${fmtUsd(t.yogesh)}<br>
+      Rate: ${rate} INR/USD · Yogesh advance: ${fmtUsd(adv)}
+    </div>
+  `;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function renderSection() {
+  const cfg = PERSON_CONFIG[currentPerson];
+  document.getElementById('section-title').textContent = cfg.label;
+  const entries = state.entries
+    .filter(e => e.person === currentPerson)
+    .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  const fmt = v => cfg.currency === 'INR' ? fmtInr(v) : fmtUsd(v);
+  const fmtSigned = v => (v<0?'-':'') + fmt(v);
+
+  const html = entries.length === 0
+    ? '<div class="empty">No entries yet</div>'
+    : entries.map(e => `
+        <div class="entry">
+          <div class="info">
+            <div class="amount ${e.amount<0?'neg':''}">${fmtSigned(e.amount)}</div>
+            <div class="meta">${e.date || 'no date'}${e.comment ? ' · ' + escapeHtml(e.comment) : ''}</div>
+          </div>
+          <button class="delete" onclick="deleteEntry('${e.id}')">Delete</button>
+        </div>
+      `).join('');
+
+  document.getElementById('entries').innerHTML = html;
+  const subtotal = entries.reduce((a,b) => a + Number(b.amount), 0);
+  document.getElementById('subtotal').textContent =
+    'Subtotal: ' + fmtSigned(subtotal) + '  (' + entries.length + ' entries)';
+}
+
+function render() { renderSummary(); renderSection(); }
+
+function switchTab(person) {
+  currentPerson = person;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.person === person));
+  document.getElementById('form-amount').value = '';
+  document.getElementById('form-comment').value = '';
+  renderSection();
+}
+
+async function addEntry() {
+  const amount = parseFloat(document.getElementById('form-amount').value);
+  const date = document.getElementById('form-date').value;
+  const comment = document.getElementById('form-comment').value;
+  if (isNaN(amount)) { showStatus('Enter an amount', true); return; }
+  const cfg = PERSON_CONFIG[currentPerson];
+  try {
+    showStatus('Adding…');
+    await api({ action: 'add', person: currentPerson, currency: cfg.currency, amount, date, comment });
+    document.getElementById('form-amount').value = '';
+    document.getElementById('form-comment').value = '';
+    await load();
+    showStatus('Added');
+  } catch (e) { showStatus('Add failed: ' + e.message, true); }
+}
+
+async function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  try {
+    showStatus('Deleting…');
+    await api({ action: 'delete', id });
+    await load();
+    showStatus('Deleted');
+  } catch (e) { showStatus('Delete failed: ' + e.message, true); }
+}
+
+async function saveSettings() {
+  const rate = parseFloat(document.getElementById('rate').value);
+  const yogeshAdvance = parseFloat(document.getElementById('advance').value);
+  if (!rate || isNaN(rate)) { showStatus('Invalid rate', true); return; }
+  try {
+    showStatus('Saving…');
+    await api({ action: 'updateSettings', rate, yogeshAdvance, source: 'manual' });
+    await load();
+    showStatus('Saved');
+  } catch (e) { showStatus('Save failed: ' + e.message, true); }
+}
+
+async function importHistorical() {
+  if (state.historicalImported) {
+    alert('Historical data has already been imported. Re-import is blocked.');
+    return;
+  }
+  if (state.entries.length > 0) {
+    if (!confirm('Sheet already has ' + state.entries.length + ' entries. Import will ADD on top of these. Continue?')) return;
+  } else {
+    if (!confirm('This will import all 61 historical entries (29 Sahil / 16 Mudi / 16 Yogesh). Continue?')) return;
+  }
+  try {
+    showStatus('Importing 61 entries…');
+    const res = await api({ action: 'bulkAdd', entries: HISTORICAL_DATA });
+    if (res.error) throw new Error(res.error);
+    await load();
+    showStatus('Imported ' + (res.added || HISTORICAL_DATA.length) + ' entries');
+  } catch (e) { showStatus('Import failed: ' + e.message, true); }
+}
+
+function openLedgers() {
+  renderLedgers();
+  document.getElementById('ledger-modal').classList.add('show');
+}
+function closeLedgers() {
+  document.getElementById('ledger-modal').classList.remove('show');
+}
+
+function renderLedgers() {
+  const b = calcBalances();
+  const { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh } = b;
+
+  const entriesFor = p => state.entries.filter(e => e.person === p)
+    .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+
+  const renderEntries = (list, currency) => list.length === 0
+    ? '<div class="empty">No entries</div>'
+    : list.map(e => `
+        <div class="entry">
+          <div class="info">
+            <div class="amount ${e.amount<0?'neg':''}">${(e.amount<0?'-':'') + (currency==='INR'?fmtInr(e.amount):fmtUsd(e.amount))}</div>
+            <div class="meta">${e.date || 'no date'}${e.comment ? ' · ' + escapeHtml(e.comment) : ''}</div>
+          </div>
+        </div>`).join('');
+
+  // === Sahil ===
+  const sahilEntries = entriesFor('sahil');
+  const sahilHtml = `
+    <div class="ledger-section">
+      <h3>Sahil <span class="person-badge">${sahilEntries.length} entries · pays in INR</span></h3>
+      <div class="balance-line"><span>Total paid out (for Mudi)</span><span>${fmtInr(t.sahil)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtUsd(sahilInUsd)}</span></span></div>
+      <div class="balance-line"><span>Mudi has paid back (net of Yogesh's share)</span><span>${fmtUsd(mudiToSahil)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(mudiToSahil*rate)}</span></span></div>
+      <div class="balance-line summary-line ${mudiOwesSahil>=0?'owed':'owes'}">
+        <span>${mudiOwesSahil>=0?'Mudi owes Sahil':'Sahil owes Mudi'}</span>
+        <span>${fmtUsd(mudiOwesSahil)} · ${fmtInr(mudiOwesSahil*rate)}</span>
+      </div>
+      <details><summary>Show all Sahil entries</summary>${renderEntries(sahilEntries,'INR')}</details>
+    </div>`;
+
+  // === Mudi ===
+  const mudiEntries = entriesFor('mudi');
+  const totalMudiOut = t.mudi;
+  const totalMudiOwes = Math.max(0, mudiOwesSahil) + Math.max(0, mudiOwesYogesh);
+  const mudiHtml = `
+    <div class="ledger-section">
+      <h3>Mudi <span class="person-badge">${mudiEntries.length} entries · pays in USD</span></h3>
+      <div class="balance-line"><span>Total USD paid out</span><span>${fmtUsd(totalMudiOut)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(totalMudiOut*rate)}</span></span></div>
+      <div class="balance-line">  <span> &nbsp;&nbsp;↳ Toward Yogesh (advance offset)</span><span>${fmtUsd(t.yogesh)}</span></div>
+      <div class="balance-line">  <span> &nbsp;&nbsp;↳ Toward Sahil (net)</span><span>${fmtUsd(mudiToSahil)}</span></div>
+      <div class="balance-line ${mudiOwesSahil>=0?'owes':'owed'}">
+        <span>Position vs Sahil</span>
+        <span>${mudiOwesSahil>=0?'owes':'is owed'} ${fmtUsd(mudiOwesSahil)}</span>
+      </div>
+      <div class="balance-line ${mudiOwesYogesh>=0?'owes':'owed'}">
+        <span>Position vs Yogesh</span>
+        <span>${mudiOwesYogesh>=0?'owes':'is owed'} ${fmtUsd(mudiOwesYogesh)}</span>
+      </div>
+      <div class="balance-line summary-line ${(mudiOwesSahil+mudiOwesYogesh)>=0?'owes':'owed'}">
+        <span>${(mudiOwesSahil+mudiOwesYogesh)>=0?'Mudi total outstanding':'Mudi total credit'}</span>
+        <span>${fmtUsd(mudiOwesSahil+mudiOwesYogesh)} · ${fmtInr((mudiOwesSahil+mudiOwesYogesh)*rate)}</span>
+      </div>
+      <details><summary>Show all Mudi entries</summary>${renderEntries(mudiEntries,'USD')}</details>
+    </div>`;
+
+  // === Yogesh ===
+  const yogeshEntries = entriesFor('yogesh');
+  const yogeshHtml = `
+    <div class="ledger-section">
+      <h3>Yogesh <span class="person-badge">${yogeshEntries.length} entries · spends in USD</span></h3>
+      <div class="balance-line"><span>Advance given to Mudi</span><span>${fmtUsd(adv)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(adv*rate)}</span></span></div>
+      <div class="balance-line"><span>Used from advance</span><span>${fmtUsd(t.yogesh)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(t.yogesh*rate)}</span></span></div>
+      <div class="balance-line summary-line ${mudiOwesYogesh>=0?'owed':'owes'}">
+        <span>${mudiOwesYogesh>=0?'Mudi owes Yogesh':'Yogesh owes Mudi'}</span>
+        <span>${fmtUsd(mudiOwesYogesh)} · ${fmtInr(mudiOwesYogesh*rate)}</span>
+      </div>
+      <details><summary>Show all Yogesh entries</summary>${renderEntries(yogeshEntries,'USD')}</details>
+    </div>`;
+
+  document.getElementById('ledger-content').innerHTML = sahilHtml + mudiHtml + yogeshHtml;
+}
+
+// Init
+document.getElementById('form-date').valueAsDate = new Date();
+fetchLiveRate(false);
+load();
+</script>
+</body>
+</html>
