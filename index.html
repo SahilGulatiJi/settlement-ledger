@@ -1,237 +1,465 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Settlement Ledger</title>
 <style>
+  :root {
+    color-scheme: light;
+    --bg:            #f4f5f7;
+    --surface:       #ffffff;
+    --surface-2:     #f7f8fa;
+    --surface-3:     #eef0f4;
+    --text-1:        #0b0b0b;
+    --text-2:        #52514e;
+    --muted:         #898781;
+    --border:        rgba(11,11,11,0.10);
+    --border-2:      rgba(11,11,11,0.06);
+    --grid:          #e1e0d9;
+    --baseline:      #c3c2b7;
+    --accent:        #2a78d6;
+    --accent-weak:   rgba(42,120,214,0.10);
+    --s-sahil:       #2a78d6;  /* blue   */
+    --s-mudi:        #eb6834;  /* orange */
+    --s-yogesh:      #1baf7a;  /* aqua   */
+    --good:          #0f9d0f;
+    --good-text:     #006300;
+    --good-bg:       rgba(15,157,15,0.10);
+    --bad:           #d03b3b;
+    --bad-bg:        rgba(208,59,59,0.10);
+    --shadow:        0 1px 2px rgba(16,24,40,0.05), 0 1px 3px rgba(16,24,40,0.06);
+    --shadow-lg:     0 12px 32px rgba(16,24,40,0.18);
+    --radius:        14px;
+    --radius-sm:     9px;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:            #0d0d0d;
+    --surface:       #1a1a19;
+    --surface-2:     #212120;
+    --surface-3:     #2a2a28;
+    --text-1:        #ffffff;
+    --text-2:        #c3c2b7;
+    --muted:         #898781;
+    --border:        rgba(255,255,255,0.11);
+    --border-2:      rgba(255,255,255,0.06);
+    --grid:          #2c2c2a;
+    --baseline:      #383835;
+    --accent:        #3987e5;
+    --accent-weak:   rgba(57,135,229,0.16);
+    --s-sahil:       #3987e5;
+    --s-mudi:        #d95926;
+    --s-yogesh:      #199e70;
+    --good:          #0ca30c;
+    --good-text:     #35c635;
+    --good-bg:       rgba(12,163,12,0.16);
+    --bad:           #e66767;
+    --bad-bg:        rgba(230,103,103,0.16);
+    --shadow:        0 1px 2px rgba(0,0,0,0.4);
+    --shadow-lg:     0 12px 32px rgba(0,0,0,0.55);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #f5f7fa; color: #1a202c;
-    padding: 16px; max-width: 760px; margin: 0 auto; padding-bottom: 80px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-1);
+    -webkit-font-smoothing: antialiased;
+    padding: 0 16px 96px;
+    max-width: 940px; margin: 0 auto;
+    line-height: 1.45;
   }
-  h1 { font-size: 1.3rem; margin-bottom: 14px; }
-  h2 { font-size: 1rem; margin-bottom: 10px; color: #2d3748; }
-  h3 { font-size: 0.95rem; margin-bottom: 8px; color: #2d3748; }
-  .card {
-    background: white; border-radius: 12px; padding: 16px;
-    margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 2px 16px; position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-2);
+    margin-bottom: 18px;
   }
-  .summary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
-  .summary h2 { color: white; }
-  .summary .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.18); }
-  .summary .row:last-of-type { border-bottom: none; }
-  .summary .net { margin-top: 8px; padding-top: 12px; border-top: 2px solid rgba(255,255,255,0.4); font-weight: 600; font-size: 1.05rem; }
-  .summary .totals { font-size: 0.78rem; opacity: 0.85; margin-top: 10px; line-height: 1.5; }
-  .settings { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-  .settings > div { flex: 1; min-width: 110px; }
-  .settings label { display: block; font-size: 0.75rem; color: #718096; margin-bottom: 4px; }
-  .live-rate {
-    background: #edf2f7; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
-    font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center;
-    gap: 8px; flex-wrap: wrap;
+  .brand { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; }
+  .brand .logo {
+    width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+    background: linear-gradient(140deg, var(--s-sahil), var(--s-yogesh));
+    display: grid; place-items: center; color: #fff; font-size: 1.15rem;
+    box-shadow: var(--shadow);
   }
-  .live-rate b { color: #2b6cb0; }
-  .live-rate .timestamp { color: #718096; font-size: 0.75rem; }
-  input, select, button {
-    padding: 9px 11px; border: 1px solid #cbd5e0; border-radius: 6px;
-    font-size: 0.95rem; font-family: inherit; width: 100%;
-  }
-  input:focus, select:focus { outline: none; border-color: #667eea; }
-  button {
-    background: #667eea; color: white; border: none; cursor: pointer;
-    font-weight: 500; width: auto; padding: 9px 14px;
-  }
-  button:hover { background: #5a67d8; }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  button.secondary { background: white; color: #4a5568; border: 1px solid #cbd5e0; }
-  button.secondary:hover { background: #f7fafc; }
-  button.small { padding: 5px 10px; font-size: 0.8rem; }
-  .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
-  .tab {
-    flex: 1; padding: 10px 6px; background: white;
-    border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer;
-    text-align: center; font-weight: 500; font-size: 0.9rem;
-  }
-  .tab.active { background: #667eea; color: white; border-color: #667eea; }
-  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-  .form .full { grid-column: span 2; }
-  .entry {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 8px; border-bottom: 1px solid #edf2f7;
-  }
-  .entry:last-child { border-bottom: none; }
-  .entry .info { flex: 1; min-width: 0; }
-  .entry .amount { font-weight: 600; font-size: 1rem; }
-  .entry .amount.neg { color: #38a169; }
-  .entry .meta {
-    font-size: 0.8rem; color: #718096; margin-top: 2px;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .entry button.delete {
-    background: white; color: #e53e3e; border: 1px solid #fed7d7;
-    padding: 5px 10px; font-size: 0.8rem; flex-shrink: 0; margin-left: 8px;
-  }
-  .entry button.delete:hover { background: #fff5f5; }
-  .subtotal {
-    padding: 10px; background: #f7fafc; border-radius: 6px;
-    font-weight: 600; text-align: right; margin-top: 10px; font-size: 0.95rem;
-  }
-  .status {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: #2d3748; color: white; padding: 8px 18px; border-radius: 24px;
-    font-size: 0.85rem; opacity: 0; transition: opacity 0.3s; z-index: 100;
-    max-width: 90%; text-align: center;
-  }
-  .status.show { opacity: 1; }
-  .status.err { background: #c53030; }
-  .empty { text-align: center; color: #a0aec0; padding: 24px; font-style: italic; }
-  .pill {
-    display: inline-block; background: rgba(255,255,255,0.2);
-    padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin-left: 6px;
-  }
-  /* Modal */
-  .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-    display: none; align-items: flex-start; justify-content: center;
-    z-index: 200; padding: 20px; overflow-y: auto;
-  }
-  .modal-bg.show { display: flex; }
-  .modal {
-    background: white; border-radius: 12px; padding: 20px;
-    max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto;
-  }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-  .modal-header h2 { margin: 0; }
-  .modal-close {
-    background: none; color: #718096; border: none; font-size: 1.5rem;
-    cursor: pointer; padding: 0 4px; width: auto;
-  }
-  .ledger-section {
-    border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;
-    margin-bottom: 14px;
-  }
-  .ledger-section h3 { display: flex; justify-content: space-between; }
-  .balance-line {
-    display: flex; justify-content: space-between;
-    padding: 6px 0; font-size: 0.9rem; border-bottom: 1px dashed #edf2f7;
-  }
-  .balance-line:last-child { border-bottom: none; }
-  .balance-line.summary-line { font-weight: 600; color: #2d3748; padding-top: 10px; border-top: 2px solid #cbd5e0; margin-top: 6px; }
-  .balance-line.owed { color: #38a169; }
-  .balance-line.owes { color: #c53030; }
-  .person-badge {
-    background: #edf2f7; padding: 2px 8px; border-radius: 10px;
-    font-size: 0.75rem; font-weight: 400; color: #4a5568;
-  }
-  details { margin-top: 10px; }
-  details summary { cursor: pointer; color: #4a5568; font-size: 0.85rem; padding: 6px 0; }
-  details .entry { padding: 6px 0; }
-  details .entry .amount { font-size: 0.9rem; }
-  details .entry .meta { font-size: 0.75rem; }
-  /* View-only mode: hide all edit controls */
-  body.view-mode .edit-only { display: none !important; }
-  body.view-mode .view-badge { display: inline-block; }
+  .brand h1 { font-size: 1.12rem; font-weight: 650; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 0.76rem; color: var(--muted); margin-top: 1px; }
   .view-badge {
-    display: none;
-    background: #d6f5e3; color: #22543d;
-    padding: 2px 10px; border-radius: 12px;
-    font-size: 0.75rem; margin-left: 8px;
-    vertical-align: middle;
+    display: none; background: var(--good-bg); color: var(--good-text);
+    padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+    align-self: center;
+  }
+  body.view-mode .view-badge { display: inline-block; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-2); cursor: pointer; display: grid; place-items: center;
+    font-size: 1.05rem; transition: background .15s, transform .1s;
+  }
+  .icon-btn:hover { background: var(--surface-2); }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .card-head h2 { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .section-label { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 22px 2px 12px; }
+
+  /* ---------- KPI tiles ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .kpi::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--tile-accent, var(--accent));
+  }
+  .kpi .label { font-size: 0.78rem; color: var(--text-2); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .kpi .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tile-accent, var(--accent)); }
+  .kpi .value { font-size: 1.5rem; font-weight: 680; letter-spacing: -0.02em; margin-top: 8px; }
+  .kpi .value.pos { color: var(--good-text); }
+  .kpi .value.neg { color: var(--bad); }
+  .kpi .alt { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+  .kpi.net { background: linear-gradient(145deg, var(--s-sahil), #6f4bd4); border: none; color: #fff; }
+  .kpi.net::before { display: none; }
+  .kpi.net .label, .kpi.net .alt { color: rgba(255,255,255,0.85); }
+  .kpi.net .value { color: #fff; }
+  .kpi.net .dot { background: #fff; }
+
+  /* ---------- Buttons ---------- */
+  button {
+    font-family: inherit; cursor: pointer; border-radius: var(--radius-sm);
+    font-size: 0.88rem; font-weight: 550; border: 1px solid transparent;
+    padding: 9px 14px; transition: background .15s, border-color .15s, transform .1s;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+  .btn-ghost { background: var(--surface); color: var(--text-1); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--surface-2); }
+  .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+  .btn-danger { background: transparent; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
+  .btn-danger:hover { background: var(--bad-bg); }
+  .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+
+  /* ---------- Inputs ---------- */
+  input, select {
+    font-family: inherit; font-size: 0.9rem; color: var(--text-1);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 9px 11px; width: 100%;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  input::placeholder { color: var(--muted); }
+  label.field { display: block; }
+  label.field > span { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+
+  /* ---------- Settings ---------- */
+  .live-rate {
+    background: var(--surface-2); border: 1px solid var(--border-2);
+    border-radius: var(--radius-sm); padding: 11px 13px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 0.86rem;
+  }
+  .live-rate b { color: var(--accent); }
+  .live-rate .ts { color: var(--muted); font-size: 0.74rem; }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  .rate-meta { font-size: 0.74rem; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- Tabs ---------- */
+  .tabs { display: flex; gap: 6px; background: var(--surface-3); padding: 5px; border-radius: 12px; margin-bottom: 16px; }
+  .tab {
+    flex: 1; padding: 9px 6px; border-radius: 8px; text-align: center;
+    font-weight: 550; font-size: 0.88rem; cursor: pointer; color: var(--text-2);
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: background .15s, color .15s, box-shadow .15s; user-select: none;
+  }
+  .tab .swatch { width: 9px; height: 9px; border-radius: 3px; }
+  .tab.active { background: var(--surface); color: var(--text-1); box-shadow: var(--shadow); }
+
+  /* ---------- Entry toolbar ---------- */
+  .entry-toolbar { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 14px; align-items: end; }
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 34px; }
+  .search-wrap .ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.9rem; pointer-events: none; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filter-row > label.field { flex: 1; min-width: 120px; }
+  .sort-select { min-width: 168px; }
+
+  /* ---------- Add form ---------- */
+  .add-form {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 14px; background: var(--surface-2); border: 1px dashed var(--border);
+    border-radius: var(--radius-sm); margin-bottom: 16px;
+  }
+  .add-form .full { grid-column: 1 / -1; }
+
+  /* ---------- Entry table ---------- */
+  .entry-list { border-top: 1px solid var(--border-2); }
+  .entry {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+    padding: 11px 4px; border-bottom: 1px solid var(--border-2);
+  }
+  .entry .amt { font-weight: 640; font-size: 1rem; letter-spacing: -0.01em; }
+  .entry .amt.neg { color: var(--good-text); }
+  .entry .meta { min-width: 0; }
+  .entry .date { font-size: 0.86rem; color: var(--text-2); font-weight: 500; }
+  .entry .cmt { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry .row-actions { display: flex; gap: 6px; opacity: 0.85; }
+  .entry .conv { font-size: 0.74rem; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 34px 0; font-size: 0.9rem; }
+  .subtotal {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; padding: 13px 14px; background: var(--surface-2);
+    border-radius: var(--radius-sm); font-weight: 600; font-size: 0.92rem;
+  }
+  .subtotal .count { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+
+  /* ---------- Charts ---------- */
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } .settings-grid { grid-template-columns: 1fr; } }
+  .chart-card h3 { font-size: 0.92rem; font-weight: 620; margin-bottom: 3px; }
+  .chart-card .csub { font-size: 0.76rem; color: var(--muted); margin-bottom: 12px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+  .legend span { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-2); }
+  .legend .sw { width: 11px; height: 11px; border-radius: 3px; }
+  svg .grid line { stroke: var(--grid); stroke-width: 1; }
+  svg .axis line { stroke: var(--baseline); stroke-width: 1; }
+  svg text.tick { fill: var(--muted); font-size: 10px; font-family: inherit; }
+  svg text.vlabel { fill: var(--text-1); font-size: 10.5px; font-weight: 600; font-family: inherit; }
+  .chart-tip {
+    position: fixed; pointer-events: none; z-index: 300; opacity: 0;
+    background: var(--text-1); color: var(--surface);
+    padding: 7px 10px; border-radius: 8px; font-size: 0.76rem; line-height: 1.4;
+    box-shadow: var(--shadow-lg); transition: opacity .1s; white-space: nowrap;
+  }
+  html[data-theme="dark"] .chart-tip { background: #2f2f2d; color: #fff; border: 1px solid var(--border); }
+
+  /* ---------- Modal ---------- */
+  .modal-bg { position: fixed; inset: 0; background: rgba(10,12,20,0.55); backdrop-filter: blur(2px); display: none; align-items: flex-start; justify-content: center; z-index: 200; padding: 24px 16px; overflow-y: auto; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; max-width: 760px; width: 100%; box-shadow: var(--shadow-lg); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .modal-header h2 { font-size: 1.1rem; font-weight: 650; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 2px 6px; }
+  .modal-close:hover { color: var(--text-1); }
+  .ledger-section { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .ledger-section h3 { display: flex; justify-content: space-between; align-items: center; font-size: 0.98rem; font-weight: 620; margin-bottom: 10px; }
+  .person-badge { background: var(--surface-2); border: 1px solid var(--border-2); padding: 3px 9px; border-radius: 20px; font-size: 0.72rem; font-weight: 500; color: var(--text-2); }
+  .bline { display: flex; justify-content: space-between; padding: 8px 0; font-size: 0.88rem; border-bottom: 1px dashed var(--border-2); }
+  .bline:last-child { border-bottom: none; }
+  .bline.total { font-weight: 640; padding-top: 11px; border-top: 1.5px solid var(--border); margin-top: 6px; }
+  .bline.owed { color: var(--good-text); }
+  .bline.owes { color: var(--bad); }
+  details { margin-top: 10px; }
+  details summary { cursor: pointer; color: var(--text-2); font-size: 0.82rem; padding: 6px 0; }
+  details .entry { grid-template-columns: auto 1fr; padding: 7px 0; }
+
+  /* ---------- Edit modal form ---------- */
+  .edit-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .edit-form .full { grid-column: 1 / -1; }
+  .edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+  /* ---------- Toast ---------- */
+  .status { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--text-1); color: var(--surface); padding: 10px 20px; border-radius: 26px; font-size: 0.86rem; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 400; box-shadow: var(--shadow-lg); max-width: 90%; text-align: center; }
+  .status.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .status.err { background: var(--bad); color: #fff; }
+  html[data-theme="dark"] .status { background: #efeee6; color: #111; }
+  html[data-theme="dark"] .status.err { background: var(--bad); color:#fff; }
+
+  .edit-only {}
+  body.view-mode .edit-only { display: none !important; }
+
+  /* ---------- Print ---------- */
+  #print-area { display: none; }
+  @media print {
+    body { padding: 0; max-width: none; color: #000; background: #fff; }
+    .topbar, .card, .kpis, .section-label, .charts, .tabs, .toolbar-actions, .modal-bg, .status, .chart-tip { display: none !important; }
+    #print-area { display: block; color: #000; }
+    #print-area h1 { font-size: 20px; margin-bottom: 4px; }
+    #print-area .p-sub { font-size: 12px; color: #444; margin-bottom: 16px; }
+    #print-area .p-sec { margin-bottom: 18px; page-break-inside: avoid; }
+    #print-area .p-sec h2 { font-size: 14px; border-bottom: 1.5px solid #000; padding-bottom: 4px; margin-bottom: 8px; }
+    #print-area table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    #print-area th, #print-area td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; }
+    #print-area th:last-child, #print-area td:last-child { text-align: right; }
+    #print-area .p-total { font-weight: 700; }
   }
 </style>
 </head>
 <body>
 
-<h1>💸 Settlement Ledger <span class="view-badge">View only</span></h1>
-
-<div class="card summary">
-  <h2>Settlement Status</h2>
-  <div id="summary-content">Loading…</div>
-</div>
-
-<div class="card edit-only">
-  <h2>Settings</h2>
-  <div class="live-rate" id="live-rate">
-    <span>Live USD→INR: <b id="live-value">…</b> <span class="timestamp" id="live-ts"></span></span>
-    <div style="display:flex; gap:6px;">
-      <button class="small secondary" onclick="fetchLiveRate(true)">Refresh</button>
-      <button class="small" onclick="useLiveRate()">Use this rate</button>
-    </div>
-  </div>
-  <div class="settings">
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">₹</div>
     <div>
-      <label>Exchange rate (INR per USD)</label>
-      <input type="number" id="rate" step="0.01">
-    </div>
-    <div>
-      <label>Yogesh's advance (USD)</label>
-      <input type="number" id="advance" step="0.01">
-    </div>
-    <div style="flex:0 0 auto;">
-      <button onclick="saveSettings()">Save</button>
+      <h1>Settlement Ledger</h1>
+      <div class="sub">Sahil · Mudi · Yogesh</div>
     </div>
   </div>
-  <div id="rate-updated" style="font-size:0.75rem; color:#718096; margin-top:6px;"></div>
+  <span class="view-badge">● View only</span>
+  <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">🌙</button>
 </div>
 
-<div class="card" id="rate-display" style="display:none;">
-  <div style="font-size:0.85rem; color:#4a5568;">
-    Exchange rate: <b id="rate-display-value">—</b> INR/USD ·
-    Yogesh advance: <b id="advance-display-value">—</b>
+<!-- KPI summary -->
+<div class="kpis" id="kpis">
+  <div class="kpi"><div class="label">Loading…</div></div>
+</div>
+
+<!-- Charts -->
+<div class="section-label">Overview</div>
+<div class="charts">
+  <div class="card chart-card">
+    <h3>Contributions over time</h3>
+    <div class="csub">Cumulative, converted to USD at current rate</div>
+    <div id="chart-time"></div>
+    <div class="legend" id="chart-time-legend"></div>
   </div>
-  <div id="rate-updated-view" style="font-size:0.75rem; color:#718096; margin-top:4px;"></div>
+  <div class="card chart-card">
+    <h3>Settlement position</h3>
+    <div class="csub">Who owes whom, in USD</div>
+    <div id="chart-balance"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--bad)"></span>Owes</span>
+      <span><span class="sw" style="background:var(--good)"></span>Is owed / credit</span>
+    </div>
+  </div>
 </div>
 
-<div class="action-row">
-  <button class="secondary" onclick="openLedgers()">📊 View Full Ledgers</button>
-  <button class="secondary edit-only" onclick="importHistorical()" id="import-btn">📥 Import Historical Data (61 entries)</button>
+<!-- Actions -->
+<div class="section-label">Ledger</div>
+<div class="toolbar-actions">
+  <button class="btn-ghost" onclick="openLedgers()">📊 Full ledgers</button>
+  <button class="btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+  <button class="btn-ghost" onclick="printLedger()">🖨 Print / PDF</button>
+  <button class="btn-ghost edit-only" id="import-btn" onclick="importHistorical()">📥 Import historical (61)</button>
 </div>
 
+<!-- Tabs -->
 <div class="tabs">
-  <div class="tab active" data-person="sahil"  onclick="switchTab('sahil')">Sahil (INR)</div>
-  <div class="tab"        data-person="mudi"   onclick="switchTab('mudi')">Mudi (USD)</div>
-  <div class="tab"        data-person="yogesh" onclick="switchTab('yogesh')">Yogesh (USD)</div>
+  <div class="tab active" data-person="sahil"  onclick="switchTab('sahil')"><span class="swatch" style="background:var(--s-sahil)"></span>Sahil <span style="color:var(--muted);font-weight:400">INR</span></div>
+  <div class="tab" data-person="mudi"   onclick="switchTab('mudi')"><span class="swatch" style="background:var(--s-mudi)"></span>Mudi <span style="color:var(--muted);font-weight:400">USD</span></div>
+  <div class="tab" data-person="yogesh" onclick="switchTab('yogesh')"><span class="swatch" style="background:var(--s-yogesh)"></span>Yogesh <span style="color:var(--muted);font-weight:400">USD</span></div>
 </div>
 
 <div class="card">
-  <h2 id="section-title">Sahil — INR paid for Mudi</h2>
-  <div class="form edit-only">
+  <div class="card-head">
+    <h2 id="section-title">Sahil — INR paid for Mudi</h2>
+  </div>
+
+  <div class="add-form edit-only">
     <input type="number" id="form-amount" placeholder="Amount" step="0.01">
     <input type="date"   id="form-date">
     <input type="text"   id="form-comment" placeholder="Comment (optional)" class="full">
-    <button onclick="addEntry()" class="full">Add Entry</button>
+    <button class="btn-primary full" onclick="addEntry()">＋ Add entry</button>
   </div>
-  <div id="entries"></div>
-  <div class="subtotal" id="subtotal">Subtotal: —</div>
+
+  <div class="entry-toolbar">
+    <div class="search-wrap">
+      <span class="ico">🔍</span>
+      <input type="text" id="search" placeholder="Search comments or amounts…" oninput="renderSection()">
+    </div>
+    <select id="sort" class="sort-select" onchange="renderSection()">
+      <option value="date-desc">Date · Newest first</option>
+      <option value="date-asc">Date · Oldest first</option>
+      <option value="amt-desc">Amount · High → Low</option>
+      <option value="amt-asc">Amount · Low → High</option>
+    </select>
+  </div>
+  <div class="filter-row">
+    <label class="field"><span>From date</span><input type="date" id="filter-from" onchange="renderSection()"></label>
+    <label class="field"><span>To date</span><input type="date" id="filter-to" onchange="renderSection()"></label>
+    <label class="field" style="flex:0 0 auto; align-self:flex-end;"><span>&nbsp;</span><button class="btn-ghost" onclick="clearFilters()">Clear</button></label>
+  </div>
+
+  <div class="entry-list" id="entries"></div>
+  <div class="subtotal" id="subtotal"><span>Subtotal</span><span class="count">—</span></div>
 </div>
 
-<!-- Ledger Modal -->
+<!-- Settings -->
+<details class="card edit-only" id="settings-card">
+  <summary style="cursor:pointer; font-weight:600; font-size:0.86rem; letter-spacing:0.03em; text-transform:uppercase; color:var(--muted); list-style:none;">⚙ Rate &amp; settings</summary>
+  <div style="margin-top:16px;">
+    <div class="live-rate">
+      <span>Live USD→INR: <b id="live-value">…</b> <span class="ts" id="live-ts"></span></span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-ghost btn-sm" onclick="fetchLiveRate(true)">Refresh</button>
+        <button class="btn-primary btn-sm" onclick="useLiveRate()">Use this rate</button>
+      </div>
+    </div>
+    <div class="settings-grid">
+      <label class="field"><span>Exchange rate (INR per USD)</span><input type="number" id="rate" step="0.01"></label>
+      <label class="field"><span>Yogesh's advance (USD)</span><input type="number" id="advance" step="0.01"></label>
+      <button class="btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+    <div class="rate-meta" id="rate-updated"></div>
+  </div>
+</details>
+
+<!-- View-only rate display -->
+<div class="card" id="rate-display" style="display:none;">
+  <div style="font-size:0.86rem; color:var(--text-2);">
+    Exchange rate <b id="rate-display-value" class="tnum">—</b> INR/USD · Yogesh advance <b id="advance-display-value" class="tnum">—</b>
+  </div>
+  <div class="rate-meta" id="rate-updated-view"></div>
+</div>
+
+<!-- Ledger modal -->
 <div class="modal-bg" id="ledger-modal" onclick="if(event.target===this)closeLedgers()">
   <div class="modal">
     <div class="modal-header">
-      <h2>📊 Individual Ledgers</h2>
+      <h2>📊 Individual ledgers</h2>
       <button class="modal-close" onclick="closeLedgers()">×</button>
     </div>
     <div id="ledger-content"></div>
   </div>
 </div>
 
+<!-- Edit modal -->
+<div class="modal-bg" id="edit-modal" onclick="if(event.target===this)closeEdit()">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <h2>Edit entry</h2>
+      <button class="modal-close" onclick="closeEdit()">×</button>
+    </div>
+    <div class="edit-form">
+      <label class="field"><span>Amount</span><input type="number" id="edit-amount" step="0.01"></label>
+      <label class="field"><span>Date</span><input type="date" id="edit-date"></label>
+      <label class="field full"><span>Comment</span><input type="text" id="edit-comment" placeholder="Optional"></label>
+    </div>
+    <div class="edit-actions">
+      <button class="btn-ghost" onclick="closeEdit()">Cancel</button>
+      <button class="btn-primary" onclick="saveEdit()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div id="print-area"></div>
+<div class="chart-tip" id="chart-tip"></div>
 <div class="status" id="status"></div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbxlotgUOx_O1jWH46RUzvAn2MLGkev9Qw7iU-XSLZLcKJ01btFIQirDx8FxG4lSbqjX/exec';
-
 const HISTORICAL_DATA = [{"person":"sahil","currency":"INR","amount":11500.0,"date":"2025-05-13","comment":""},{"person":"sahil","currency":"INR","amount":40000.0,"date":"2025-05-13","comment":""},{"person":"sahil","currency":"INR","amount":11850.0,"date":"2025-06-02","comment":""},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2025-06-06","comment":""},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2025-06-11","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2025-07-07","comment":""},{"person":"sahil","currency":"INR","amount":11998.0,"date":"2025-07-12","comment":""},{"person":"sahil","currency":"INR","amount":37000.0,"date":"2025-07-21","comment":""},{"person":"sahil","currency":"INR","amount":47000.0,"date":"2025-07-23","comment":""},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2025-07-26","comment":""},{"person":"sahil","currency":"INR","amount":73000.0,"date":"2025-08-07","comment":""},{"person":"sahil","currency":"INR","amount":20000.0,"date":"2025-09-13","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2025-10-29","comment":""},{"person":"sahil","currency":"INR","amount":3599.0,"date":"2025-11-05","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2025-11-29","comment":""},{"person":"sahil","currency":"INR","amount":15000.0,"date":"2025-12-12","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2026-01-01","comment":""},{"person":"sahil","currency":"INR","amount":7259.0,"date":"2026-01-26","comment":""},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2026-01-28","comment":""},{"person":"sahil","currency":"INR","amount":490082.0,"date":"2026-01-28","comment":"Yogesh to Pay"},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2026-02-12","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":10000.0,"date":"2026-02-12","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":58000.0,"date":"2026-02-13","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":40000.0,"date":"2026-02-25","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":80000.0,"date":"2026-03-04","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":24010.0,"date":"2026-03-28","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":50000.0,"date":"2026-04-16","comment":"Radhika"},{"person":"sahil","currency":"INR","amount":22400.0,"date":"2026-04-28","comment":"Mudi"},{"person":"sahil","currency":"INR","amount":25400.0,"date":"2026-05-26","comment":"Mudi"},{"person":"mudi","currency":"USD","amount":750.0,"date":"2025-06-07","comment":""},{"person":"mudi","currency":"USD","amount":885.56,"date":"2025-06-11","comment":""},{"person":"mudi","currency":"USD","amount":3839.22,"date":"","comment":""},{"person":"mudi","currency":"USD","amount":139.37,"date":"","comment":""},{"person":"mudi","currency":"USD","amount":176.69,"date":"2025-10-23","comment":""},{"person":"mudi","currency":"USD","amount":13.08,"date":"2025-11-21","comment":""},{"person":"mudi","currency":"USD","amount":310.0,"date":"2025-11-29","comment":"Pickeball paddle"},{"person":"mudi","currency":"USD","amount":108.82,"date":"2025-12-23","comment":""},{"person":"mudi","currency":"USD","amount":1461.7,"date":"2026-01-11","comment":""},{"person":"mudi","currency":"USD","amount":2000.0,"date":"2026-01-12","comment":""},{"person":"mudi","currency":"USD","amount":563.14,"date":"2026-01-23","comment":""},{"person":"mudi","currency":"USD","amount":6212.17,"date":"2026-02-18","comment":""},{"person":"mudi","currency":"USD","amount":889.54,"date":"2026-02-24","comment":""},{"person":"mudi","currency":"USD","amount":297.34,"date":"2026-04-24","comment":""},{"person":"mudi","currency":"USD","amount":155.26,"date":"2026-05-12","comment":""},{"person":"mudi","currency":"USD","amount":381.72,"date":"2026-05-21","comment":""},{"person":"yogesh","currency":"USD","amount":127.61,"date":"2025-12-07","comment":""},{"person":"yogesh","currency":"USD","amount":44.41,"date":"2025-12-07","comment":""},{"person":"yogesh","currency":"USD","amount":144.66,"date":"2025-12-06","comment":""},{"person":"yogesh","currency":"USD","amount":4.7,"date":"2025-11-27","comment":""},{"person":"yogesh","currency":"USD","amount":122.44,"date":"2025-12-10","comment":""},{"person":"yogesh","currency":"USD","amount":310.0,"date":"2025-11-29","comment":"Pickle all paddle"},{"person":"yogesh","currency":"USD","amount":245.92,"date":"2026-01-05","comment":""},{"person":"yogesh","currency":"USD","amount":493.8,"date":"2026-01-04","comment":""},{"person":"yogesh","currency":"USD","amount":3155.4,"date":"","comment":"Mobile and other personal expense"},{"person":"yogesh","currency":"USD","amount":5112.74,"date":"","comment":"Vietnam expense overall"},{"person":"yogesh","currency":"USD","amount":5445.355,"date":"","comment":"Transferred to sahil"},{"person":"yogesh","currency":"USD","amount":-33.26,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":-96.29,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":-32.9,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":-109.03,"date":"","comment":"return indigo"},{"person":"yogesh","currency":"USD","amount":33.86,"date":"","comment":"Swiggy"}];
 
 let state = { rate: 90, yogeshAdvance: 17000, rateUpdatedAt: '', entries: [] };
 let liveRate = null;
 let liveRateDate = '';
 let currentPerson = 'sahil';
+let editingId = null;
 
-// View-only mode detection (URL ?view=1)
 const VIEW_MODE = new URLSearchParams(window.location.search).get('view') === '1';
 if (VIEW_MODE) {
   document.body.classList.add('view-mode');
@@ -239,11 +467,26 @@ if (VIEW_MODE) {
 }
 
 const PERSON_CONFIG = {
-  sahil:  { label: 'Sahil — INR paid for Mudi',             currency: 'INR' },
-  mudi:   { label: 'Mudi — USD paid back (Sahil + Yogesh)', currency: 'USD' },
-  yogesh: { label: 'Yogesh — USD spent from advance',       currency: 'USD' }
+  sahil:  { label: 'Sahil — INR paid for Mudi',             currency: 'INR', color: 'var(--s-sahil)' },
+  mudi:   { label: 'Mudi — USD paid back (Sahil + Yogesh)', currency: 'USD', color: 'var(--s-mudi)' },
+  yogesh: { label: 'Yogesh — USD spent from advance',       currency: 'USD', color: 'var(--s-yogesh)' }
 };
 
+/* ---------------- Theme ---------------- */
+let theme = 'light';
+function applyTheme(t) {
+  theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('theme-btn').textContent = t === 'dark' ? '☀️' : '🌙';
+  if (typeof render === 'function' && state.entries && state.entries.length) renderCharts();
+}
+function toggleTheme() { applyTheme(theme === 'dark' ? 'light' : 'dark'); }
+(function initTheme(){
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(prefersDark ? 'dark' : 'light');
+})();
+
+/* ---------------- Status ---------------- */
 function showStatus(msg, isErr) {
   const s = document.getElementById('status');
   s.textContent = msg;
@@ -253,6 +496,7 @@ function showStatus(msg, isErr) {
   s._t = setTimeout(() => s.classList.remove('show'), isErr ? 4000 : 1800);
 }
 
+/* ---------------- API ---------------- */
 async function api(payload) {
   const opts = payload ? {
     method: 'POST',
@@ -265,6 +509,7 @@ async function api(payload) {
   return r.json();
 }
 
+/* ---------------- Live rate ---------------- */
 async function fetchLiveRate(showStatusMsg) {
   const sources = [
     { name:'fawazahmed', url:'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
@@ -292,14 +537,12 @@ async function fetchLiveRate(showStatusMsg) {
   document.getElementById('live-ts').textContent = '';
   if (showStatusMsg) showStatus('Could not fetch live rate', true);
 }
-
 async function useLiveRate() {
   if (!liveRate) { showStatus('No live rate available', true); return; }
   document.getElementById('rate').value = liveRate.toFixed(4);
   try {
     showStatus('Updating rate…');
-    await api({ action: 'updateSettings',
-      rate: liveRate,
+    await api({ action: 'updateSettings', rate: liveRate,
       yogeshAdvance: parseFloat(document.getElementById('advance').value) || state.yogeshAdvance,
       source: 'live:' + liveRateDate });
     await load();
@@ -307,6 +550,7 @@ async function useLiveRate() {
   } catch(e) { showStatus('Update failed: ' + e.message, true); }
 }
 
+/* ---------------- Load ---------------- */
 async function load() {
   try {
     const data = await api(null);
@@ -316,32 +560,27 @@ async function load() {
     const ts = state.rateUpdatedAt;
     document.getElementById('rate-updated').textContent =
       ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : 'Rate not yet updated';
-    // Populate view-mode rate display
     if (VIEW_MODE) {
       document.getElementById('rate-display-value').textContent = state.rate;
       document.getElementById('advance-display-value').textContent = fmtUsd(state.yogeshAdvance);
       document.getElementById('rate-updated-view').textContent =
         ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : '';
     }
-    // Hide import button if server flag says historical data imported
     const btn = document.getElementById('import-btn');
-    btn.style.display = state.historicalImported ? 'none' : '';
+    if (btn) btn.style.display = state.historicalImported ? 'none' : '';
     render();
   } catch (e) {
     showStatus('Load failed: ' + e.message, true);
   }
 }
 
+/* ---------------- Calc ---------------- */
 function totals() {
   const sum = p => state.entries.filter(e => e.person === p).reduce((a,b) => a + Number(b.amount), 0);
   return { sahil: sum('sahil'), mudi: sum('mudi'), yogesh: sum('yogesh') };
 }
-
 function fmtUsd(v) { return '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 function fmtInr(v) { return '₹' + Math.abs(v).toLocaleString('en-IN', {maximumFractionDigits:0}); }
-function fmtUsdSigned(v) { return (v<0?'-':'') + fmtUsd(v); }
-function fmtInrSigned(v) { return (v<0?'-':'') + fmtInr(v); }
-
 function calcBalances() {
   const t = totals();
   const rate = Number(state.rate) || 90;
@@ -352,65 +591,93 @@ function calcBalances() {
   const mudiOwesYogesh = adv - t.yogesh;
   return { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh };
 }
-
-function renderSummary() {
-  const b = calcBalances();
-  const { t, rate, adv, mudiOwesSahil, mudiOwesYogesh } = b;
-  const netMudi = mudiOwesSahil + mudiOwesYogesh;
-
-  const lineSahil = mudiOwesSahil >= 0
-    ? `<span>Mudi owes Sahil</span><span>${fmtUsd(mudiOwesSahil)} <span class="pill">${fmtInr(mudiOwesSahil*rate)}</span></span>`
-    : `<span>Sahil owes Mudi</span><span>${fmtUsd(mudiOwesSahil)} <span class="pill">${fmtInr(mudiOwesSahil*rate)}</span></span>`;
-  const lineYogesh = mudiOwesYogesh >= 0
-    ? `<span>Mudi owes Yogesh</span><span>${fmtUsd(mudiOwesYogesh)} <span class="pill">${fmtInr(mudiOwesYogesh*rate)}</span></span>`
-    : `<span>Yogesh owes Mudi</span><span>${fmtUsd(mudiOwesYogesh)} <span class="pill">${fmtInr(mudiOwesYogesh*rate)}</span></span>`;
-  const lineNet = netMudi >= 0
-    ? `<span>Mudi's total outstanding</span><span>${fmtUsd(netMudi)} <span class="pill">${fmtInr(netMudi*rate)}</span></span>`
-    : `<span>Mudi in credit by</span><span>${fmtUsd(netMudi)} <span class="pill">${fmtInr(netMudi*rate)}</span></span>`;
-
-  document.getElementById('summary-content').innerHTML = `
-    <div class="row">${lineSahil}</div>
-    <div class="row">${lineYogesh}</div>
-    <div class="row net">${lineNet}</div>
-    <div class="totals">
-      Sahil paid: ${fmtInr(t.sahil)} · Mudi paid: ${fmtUsd(t.mudi)} · Yogesh spent: ${fmtUsd(t.yogesh)}<br>
-      Rate: ${rate} INR/USD · Yogesh advance: ${fmtUsd(adv)}
-    </div>
-  `;
-}
-
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 }
 
-function renderSection() {
-  const cfg = PERSON_CONFIG[currentPerson];
-  document.getElementById('section-title').textContent = cfg.label;
-  const entries = state.entries
-    .filter(e => e.person === currentPerson)
-    .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
-  const fmt = v => cfg.currency === 'INR' ? fmtInr(v) : fmtUsd(v);
-  const fmtSigned = v => (v<0?'-':'') + fmt(v);
-
-  const html = entries.length === 0
-    ? '<div class="empty">No entries yet</div>'
-    : entries.map(e => `
-        <div class="entry">
-          <div class="info">
-            <div class="amount ${e.amount<0?'neg':''}">${fmtSigned(e.amount)}</div>
-            <div class="meta">${e.date || 'no date'}${e.comment ? ' · ' + escapeHtml(e.comment) : ''}</div>
-          </div>
-          <button class="delete edit-only" onclick="deleteEntry('${e.id}')">Delete</button>
-        </div>
-      `).join('');
-
-  document.getElementById('entries').innerHTML = html;
-  const subtotal = entries.reduce((a,b) => a + Number(b.amount), 0);
-  document.getElementById('subtotal').textContent =
-    'Subtotal: ' + fmtSigned(subtotal) + '  (' + entries.length + ' entries)';
+/* ---------------- KPI summary ---------------- */
+function renderSummary() {
+  const b = calcBalances();
+  const { rate, mudiOwesSahil, mudiOwesYogesh } = b;
+  const net = mudiOwesSahil + mudiOwesYogesh;
+  const tile = (label, colorVar, val) => {
+    const pos = val >= 0;
+    const dir = label.split('|');
+    const title = pos ? dir[0] : dir[1];
+    return `<div class="kpi" style="--tile-accent:${colorVar}">
+        <div class="label"><span class="dot"></span>${title}</div>
+        <div class="value ${pos?'':'pos'}">${fmtUsd(val)}</div>
+        <div class="alt">${fmtInr(val*rate)}</div>
+      </div>`;
+  };
+  const netTile = `<div class="kpi net">
+      <div class="label"><span class="dot"></span>${net>=0?'Mudi total outstanding':'Mudi in credit'}</div>
+      <div class="value">${fmtUsd(net)}</div>
+      <div class="alt">${fmtInr(net*rate)} · rate ${rate} · advance ${fmtUsd(b.adv)}</div>
+    </div>`;
+  document.getElementById('kpis').innerHTML =
+    tile('Mudi owes Sahil|Sahil owes Mudi', 'var(--s-sahil)', mudiOwesSahil) +
+    tile('Mudi owes Yogesh|Yogesh owes Mudi', 'var(--s-yogesh)', mudiOwesYogesh) +
+    netTile;
 }
 
-function render() { renderSummary(); renderSection(); }
+/* ---------------- Entry section ---------------- */
+function getFilteredEntries() {
+  const cfg = PERSON_CONFIG[currentPerson];
+  const q = (document.getElementById('search').value || '').trim().toLowerCase();
+  const from = document.getElementById('filter-from').value;
+  const to = document.getElementById('filter-to').value;
+  const sort = document.getElementById('sort').value;
+  let list = state.entries.filter(e => e.person === currentPerson);
+  if (q) list = list.filter(e =>
+    (e.comment || '').toLowerCase().includes(q) ||
+    String(e.amount).toLowerCase().includes(q) ||
+    (e.date || '').includes(q));
+  if (from) list = list.filter(e => e.date && e.date >= from);
+  if (to)   list = list.filter(e => e.date && e.date <= to);
+  const cmp = {
+    'date-desc': (a,b) => (b.date||'').localeCompare(a.date||''),
+    'date-asc':  (a,b) => (a.date||'').localeCompare(b.date||''),
+    'amt-desc':  (a,b) => Number(b.amount) - Number(a.amount),
+    'amt-asc':   (a,b) => Number(a.amount) - Number(b.amount),
+  }[sort] || ((a,b) => (b.date||'').localeCompare(a.date||''));
+  list.sort(cmp);
+  return { list, cfg };
+}
+function renderSection() {
+  const { list, cfg } = getFilteredEntries();
+  document.getElementById('section-title').textContent = cfg.label;
+  const rate = Number(state.rate) || 90;
+  const fmt = v => cfg.currency === 'INR' ? fmtInr(v) : fmtUsd(v);
+  const fmtSigned = v => (v<0?'-':'') + fmt(v);
+  const editBtns = VIEW_MODE ? '' :
+    e => `<div class="row-actions edit-only">
+        <button class="btn-ghost btn-sm" onclick="openEdit('${e.id}')">Edit</button>
+        <button class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')">Delete</button>
+      </div>`;
+  const html = list.length === 0
+    ? '<div class="empty">No entries match your filters</div>'
+    : list.map(e => {
+        const conv = cfg.currency === 'INR'
+          ? `<span class="conv">≈ ${fmtUsd(e.amount/rate)}</span>`
+          : `<span class="conv">≈ ${fmtInr(e.amount*rate)}</span>`;
+        return `<div class="entry">
+          <div class="amt tnum ${e.amount<0?'neg':''}">${fmtSigned(e.amount)}</div>
+          <div class="meta">
+            <div class="date">${e.date || 'no date'} &nbsp;${conv}</div>
+            ${e.comment ? `<div class="cmt">${escapeHtml(e.comment)}</div>` : ''}
+          </div>
+          ${VIEW_MODE ? '' : editBtns(e)}
+        </div>`;
+      }).join('');
+  document.getElementById('entries').innerHTML = html;
+  const subtotal = list.reduce((a,b) => a + Number(b.amount), 0);
+  document.getElementById('subtotal').innerHTML =
+    `<span>Subtotal <span class="count">· ${list.length} entr${list.length===1?'y':'ies'}</span></span>` +
+    `<span class="tnum">${fmtSigned(subtotal)}</span>`;
+}
+
+function render() { renderSummary(); renderSection(); renderCharts(); }
 
 function switchTab(person) {
   currentPerson = person;
@@ -419,7 +686,15 @@ function switchTab(person) {
   document.getElementById('form-comment').value = '';
   renderSection();
 }
+function clearFilters() {
+  document.getElementById('search').value = '';
+  document.getElementById('filter-from').value = '';
+  document.getElementById('filter-to').value = '';
+  document.getElementById('sort').value = 'date-desc';
+  renderSection();
+}
 
+/* ---------------- CRUD ---------------- */
 async function addEntry() {
   const amount = parseFloat(document.getElementById('form-amount').value);
   const date = document.getElementById('form-date').value;
@@ -435,7 +710,6 @@ async function addEntry() {
     showStatus('Added');
   } catch (e) { showStatus('Add failed: ' + e.message, true); }
 }
-
 async function deleteEntry(id) {
   if (!confirm('Delete this entry?')) return;
   try {
@@ -445,7 +719,34 @@ async function deleteEntry(id) {
     showStatus('Deleted');
   } catch (e) { showStatus('Delete failed: ' + e.message, true); }
 }
-
+function openEdit(id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  document.getElementById('edit-amount').value = e.amount;
+  document.getElementById('edit-date').value = e.date || '';
+  document.getElementById('edit-comment').value = e.comment || '';
+  document.getElementById('edit-modal').classList.add('show');
+}
+function closeEdit() { editingId = null; document.getElementById('edit-modal').classList.remove('show'); }
+async function saveEdit() {
+  if (!editingId) return;
+  const old = state.entries.find(x => x.id === editingId);
+  if (!old) { closeEdit(); return; }
+  const amount = parseFloat(document.getElementById('edit-amount').value);
+  const date = document.getElementById('edit-date').value;
+  const comment = document.getElementById('edit-comment').value;
+  if (isNaN(amount)) { showStatus('Enter a valid amount', true); return; }
+  try {
+    showStatus('Saving changes…');
+    // Backend has no update action — add the revised entry, then remove the old one.
+    await api({ action: 'add', person: old.person, currency: old.currency, amount, date, comment });
+    await api({ action: 'delete', id: editingId });
+    closeEdit();
+    await load();
+    showStatus('Entry updated');
+  } catch (e) { showStatus('Update failed: ' + e.message, true); }
+}
 async function saveSettings() {
   const rate = parseFloat(document.getElementById('rate').value);
   const yogeshAdvance = parseFloat(document.getElementById('advance').value);
@@ -457,12 +758,8 @@ async function saveSettings() {
     showStatus('Saved');
   } catch (e) { showStatus('Save failed: ' + e.message, true); }
 }
-
 async function importHistorical() {
-  if (state.historicalImported) {
-    alert('Historical data has already been imported. Re-import is blocked.');
-    return;
-  }
+  if (state.historicalImported) { alert('Historical data has already been imported. Re-import is blocked.'); return; }
   if (state.entries.length > 0) {
     if (!confirm('Sheet already has ' + state.entries.length + ' entries. Import will ADD on top of these. Continue?')) return;
   } else {
@@ -477,88 +774,228 @@ async function importHistorical() {
   } catch (e) { showStatus('Import failed: ' + e.message, true); }
 }
 
-function openLedgers() {
-  renderLedgers();
-  document.getElementById('ledger-modal').classList.add('show');
-}
-function closeLedgers() {
-  document.getElementById('ledger-modal').classList.remove('show');
+/* ---------------- Export CSV ---------------- */
+function exportCSV() {
+  const rate = Number(state.rate) || 90;
+  const rows = [['Person','Currency','Amount','USD equivalent','Date','Comment']];
+  state.entries.slice().sort((a,b)=>(a.person).localeCompare(b.person) || (b.date||'').localeCompare(a.date||''))
+    .forEach(e => {
+      const usd = e.currency === 'INR' ? Number(e.amount)/rate : Number(e.amount);
+      rows.push([e.person, e.currency, Number(e.amount).toFixed(2), usd.toFixed(2), e.date||'', e.comment||'']);
+    });
+  const csv = rows.map(r => r.map(c => {
+    const s = String(c);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'settlement-ledger-' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showStatus('CSV exported');
 }
 
+/* ---------------- Print ---------------- */
+function buildPrint() {
+  const b = calcBalances();
+  const { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh } = b;
+  const net = mudiOwesSahil + mudiOwesYogesh;
+  const fmtP = (v,c) => c==='INR' ? fmtInr(v) : ((v<0?'-':'')+fmtUsd(v));
+  const rowsFor = p => state.entries.filter(e=>e.person===p)
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||''))
+    .map(e => `<tr><td>${e.date||'—'}</td><td>${escapeHtml(e.comment||'')}</td><td>${fmtP(e.amount, e.currency)}</td></tr>`).join('');
+  const sec = (title, sub, p, total, cur) => `
+    <div class="p-sec">
+      <h2>${title} <span style="font-weight:400;font-size:11px;color:#666">${sub}</span></h2>
+      <table><thead><tr><th>Date</th><th>Comment</th><th>Amount</th></tr></thead>
+      <tbody>${rowsFor(p)}<tr class="p-total"><td></td><td>Total</td><td>${fmtP(total,cur)}</td></tr></tbody></table>
+    </div>`;
+  document.getElementById('print-area').innerHTML = `
+    <h1>Settlement Ledger</h1>
+    <div class="p-sub">Generated ${new Date().toLocaleString()} · Rate ${rate} INR/USD · Yogesh advance ${fmtUsd(adv)}</div>
+    <div class="p-sec">
+      <h2>Settlement summary</h2>
+      <table><tbody>
+        <tr><td>${mudiOwesSahil>=0?'Mudi owes Sahil':'Sahil owes Mudi'}</td><td>${fmtUsd(mudiOwesSahil)}</td><td>${fmtInr(mudiOwesSahil*rate)}</td></tr>
+        <tr><td>${mudiOwesYogesh>=0?'Mudi owes Yogesh':'Yogesh owes Mudi'}</td><td>${fmtUsd(mudiOwesYogesh)}</td><td>${fmtInr(mudiOwesYogesh*rate)}</td></tr>
+        <tr class="p-total"><td>${net>=0?'Mudi total outstanding':'Mudi total credit'}</td><td>${fmtUsd(net)}</td><td>${fmtInr(net*rate)}</td></tr>
+      </tbody></table>
+    </div>
+    ${sec('Sahil','INR paid for Mudi','sahil',t.sahil,'INR')}
+    ${sec('Mudi','USD paid back','mudi',t.mudi,'USD')}
+    ${sec('Yogesh','USD spent from advance','yogesh',t.yogesh,'USD')}
+  `;
+}
+function printLedger() { buildPrint(); window.print(); }
+
+/* ---------------- Ledger modal ---------------- */
+function openLedgers() { renderLedgers(); document.getElementById('ledger-modal').classList.add('show'); }
+function closeLedgers() { document.getElementById('ledger-modal').classList.remove('show'); }
 function renderLedgers() {
   const b = calcBalances();
   const { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh } = b;
-
-  const entriesFor = p => state.entries.filter(e => e.person === p)
-    .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
-
-  const renderEntries = (list, currency) => list.length === 0
-    ? '<div class="empty">No entries</div>'
-    : list.map(e => `
-        <div class="entry">
-          <div class="info">
-            <div class="amount ${e.amount<0?'neg':''}">${(e.amount<0?'-':'') + (currency==='INR'?fmtInr(e.amount):fmtUsd(e.amount))}</div>
-            <div class="meta">${e.date || 'no date'}${e.comment ? ' · ' + escapeHtml(e.comment) : ''}</div>
-          </div>
-        </div>`).join('');
-
-  // === Sahil ===
-  const sahilEntries = entriesFor('sahil');
-  const sahilHtml = `
-    <div class="ledger-section">
-      <h3>Sahil <span class="person-badge">${sahilEntries.length} entries · pays in INR</span></h3>
-      <div class="balance-line"><span>Total paid out (for Mudi)</span><span>${fmtInr(t.sahil)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtUsd(sahilInUsd)}</span></span></div>
-      <div class="balance-line"><span>Mudi has paid back (net of Yogesh's share)</span><span>${fmtUsd(mudiToSahil)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(mudiToSahil*rate)}</span></span></div>
-      <div class="balance-line summary-line ${mudiOwesSahil>=0?'owed':'owes'}">
-        <span>${mudiOwesSahil>=0?'Mudi owes Sahil':'Sahil owes Mudi'}</span>
-        <span>${fmtUsd(mudiOwesSahil)} · ${fmtInr(mudiOwesSahil*rate)}</span>
-      </div>
-      <details><summary>Show all Sahil entries</summary>${renderEntries(sahilEntries,'INR')}</details>
-    </div>`;
-
-  // === Mudi ===
-  const mudiEntries = entriesFor('mudi');
-  const totalMudiOut = t.mudi;
-  const totalMudiOwes = Math.max(0, mudiOwesSahil) + Math.max(0, mudiOwesYogesh);
-  const mudiHtml = `
-    <div class="ledger-section">
-      <h3>Mudi <span class="person-badge">${mudiEntries.length} entries · pays in USD</span></h3>
-      <div class="balance-line"><span>Total USD paid out</span><span>${fmtUsd(totalMudiOut)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(totalMudiOut*rate)}</span></span></div>
-      <div class="balance-line">  <span> &nbsp;&nbsp;↳ Toward Yogesh (advance offset)</span><span>${fmtUsd(t.yogesh)}</span></div>
-      <div class="balance-line">  <span> &nbsp;&nbsp;↳ Toward Sahil (net)</span><span>${fmtUsd(mudiToSahil)}</span></div>
-      <div class="balance-line ${mudiOwesSahil>=0?'owes':'owed'}">
-        <span>Position vs Sahil</span>
-        <span>${mudiOwesSahil>=0?'owes':'is owed'} ${fmtUsd(mudiOwesSahil)}</span>
-      </div>
-      <div class="balance-line ${mudiOwesYogesh>=0?'owes':'owed'}">
-        <span>Position vs Yogesh</span>
-        <span>${mudiOwesYogesh>=0?'owes':'is owed'} ${fmtUsd(mudiOwesYogesh)}</span>
-      </div>
-      <div class="balance-line summary-line ${(mudiOwesSahil+mudiOwesYogesh)>=0?'owes':'owed'}">
-        <span>${(mudiOwesSahil+mudiOwesYogesh)>=0?'Mudi total outstanding':'Mudi total credit'}</span>
-        <span>${fmtUsd(mudiOwesSahil+mudiOwesYogesh)} · ${fmtInr((mudiOwesSahil+mudiOwesYogesh)*rate)}</span>
-      </div>
-      <details><summary>Show all Mudi entries</summary>${renderEntries(mudiEntries,'USD')}</details>
-    </div>`;
-
-  // === Yogesh ===
-  const yogeshEntries = entriesFor('yogesh');
-  const yogeshHtml = `
-    <div class="ledger-section">
-      <h3>Yogesh <span class="person-badge">${yogeshEntries.length} entries · spends in USD</span></h3>
-      <div class="balance-line"><span>Advance given to Mudi</span><span>${fmtUsd(adv)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(adv*rate)}</span></span></div>
-      <div class="balance-line"><span>Used from advance</span><span>${fmtUsd(t.yogesh)} <span class="pill" style="background:#edf2f7;color:#4a5568">${fmtInr(t.yogesh*rate)}</span></span></div>
-      <div class="balance-line summary-line ${mudiOwesYogesh>=0?'owed':'owes'}">
-        <span>${mudiOwesYogesh>=0?'Mudi owes Yogesh':'Yogesh owes Mudi'}</span>
-        <span>${fmtUsd(mudiOwesYogesh)} · ${fmtInr(mudiOwesYogesh*rate)}</span>
-      </div>
-      <details><summary>Show all Yogesh entries</summary>${renderEntries(yogeshEntries,'USD')}</details>
-    </div>`;
-
+  const entriesFor = p => state.entries.filter(e => e.person === p).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const renderEntries = (list, currency) => list.length === 0 ? '<div class="empty">No entries</div>'
+    : list.map(e => `<div class="entry">
+        <div class="amt tnum ${e.amount<0?'neg':''}">${(e.amount<0?'-':'') + (currency==='INR'?fmtInr(e.amount):fmtUsd(e.amount))}</div>
+        <div class="meta"><div class="date">${e.date || 'no date'}</div>${e.comment?`<div class="cmt">${escapeHtml(e.comment)}</div>`:''}</div>
+      </div>`).join('');
+  const sahilE = entriesFor('sahil'), mudiE = entriesFor('mudi'), yogeshE = entriesFor('yogesh');
+  const sahilHtml = `<div class="ledger-section">
+      <h3>Sahil <span class="person-badge">${sahilE.length} entries · INR</span></h3>
+      <div class="bline"><span>Total paid out (for Mudi)</span><span class="tnum">${fmtInr(t.sahil)} · ${fmtUsd(sahilInUsd)}</span></div>
+      <div class="bline"><span>Mudi has paid back (net of Yogesh)</span><span class="tnum">${fmtUsd(mudiToSahil)}</span></div>
+      <div class="bline total ${mudiOwesSahil>=0?'owed':'owes'}"><span>${mudiOwesSahil>=0?'Mudi owes Sahil':'Sahil owes Mudi'}</span><span class="tnum">${fmtUsd(mudiOwesSahil)} · ${fmtInr(mudiOwesSahil*rate)}</span></div>
+      <details><summary>Show all Sahil entries</summary>${renderEntries(sahilE,'INR')}</details></div>`;
+  const netMudi = mudiOwesSahil + mudiOwesYogesh;
+  const mudiHtml = `<div class="ledger-section">
+      <h3>Mudi <span class="person-badge">${mudiE.length} entries · USD</span></h3>
+      <div class="bline"><span>Total USD paid out</span><span class="tnum">${fmtUsd(t.mudi)}</span></div>
+      <div class="bline"><span>↳ Toward Yogesh (advance offset)</span><span class="tnum">${fmtUsd(t.yogesh)}</span></div>
+      <div class="bline"><span>↳ Toward Sahil (net)</span><span class="tnum">${fmtUsd(mudiToSahil)}</span></div>
+      <div class="bline ${mudiOwesSahil>=0?'owes':'owed'}"><span>Position vs Sahil</span><span class="tnum">${mudiOwesSahil>=0?'owes':'is owed'} ${fmtUsd(mudiOwesSahil)}</span></div>
+      <div class="bline ${mudiOwesYogesh>=0?'owes':'owed'}"><span>Position vs Yogesh</span><span class="tnum">${mudiOwesYogesh>=0?'owes':'is owed'} ${fmtUsd(mudiOwesYogesh)}</span></div>
+      <div class="bline total ${netMudi>=0?'owes':'owed'}"><span>${netMudi>=0?'Mudi total outstanding':'Mudi total credit'}</span><span class="tnum">${fmtUsd(netMudi)} · ${fmtInr(netMudi*rate)}</span></div>
+      <details><summary>Show all Mudi entries</summary>${renderEntries(mudiE,'USD')}</details></div>`;
+  const yogeshHtml = `<div class="ledger-section">
+      <h3>Yogesh <span class="person-badge">${yogeshE.length} entries · USD</span></h3>
+      <div class="bline"><span>Advance given to Mudi</span><span class="tnum">${fmtUsd(adv)} · ${fmtInr(adv*rate)}</span></div>
+      <div class="bline"><span>Used from advance</span><span class="tnum">${fmtUsd(t.yogesh)} · ${fmtInr(t.yogesh*rate)}</span></div>
+      <div class="bline total ${mudiOwesYogesh>=0?'owed':'owes'}"><span>${mudiOwesYogesh>=0?'Mudi owes Yogesh':'Yogesh owes Mudi'}</span><span class="tnum">${fmtUsd(mudiOwesYogesh)} · ${fmtInr(mudiOwesYogesh*rate)}</span></div>
+      <details><summary>Show all Yogesh entries</summary>${renderEntries(yogeshE,'USD')}</details></div>`;
   document.getElementById('ledger-content').innerHTML = sahilHtml + mudiHtml + yogeshHtml;
 }
 
-// Init
+/* ---------------- Charts (inline SVG) ---------------- */
+function cssVar(k) { return getComputedStyle(document.documentElement).getPropertyValue(k).trim(); }
+function chartTip(evt, html) {
+  const tip = document.getElementById('chart-tip');
+  if (!html) { tip.style.opacity = 0; return; }
+  tip.innerHTML = html;
+  tip.style.opacity = 1;
+  const pad = 14;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  if (x + w > window.innerWidth - 8) x = evt.clientX - w - pad;
+  if (y + h > window.innerHeight - 8) y = evt.clientY - h - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function attachTips(host) {
+  host.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mousemove', e => chartTip(e, el.getAttribute('data-tip')));
+    el.addEventListener('mouseleave', e => chartTip(e, null));
+  });
+}
+function renderCharts() {
+  renderTimeChart();
+  renderBalanceChart();
+}
+function renderTimeChart() {
+  const host = document.getElementById('chart-time');
+  const legend = document.getElementById('chart-time-legend');
+  const rate = Number(state.rate) || 90;
+  const series = [
+    { key:'sahil',  name:'Sahil',  color: cssVar('--s-sahil') },
+    { key:'mudi',   name:'Mudi',   color: cssVar('--s-mudi') },
+    { key:'yogesh', name:'Yogesh', color: cssVar('--s-yogesh') },
+  ];
+  // Build cumulative USD-equivalent points per person, over dated entries.
+  let allTimes = [];
+  series.forEach(s => {
+    const evs = state.entries.filter(e => e.person===s.key && e.date)
+      .map(e => ({ t: new Date(e.date + 'T00:00:00').getTime(),
+                   usd: s.key==='sahil' ? Number(e.amount)/rate : Number(e.amount) }))
+      .sort((a,b) => a.t - b.t);
+    let cum = 0;
+    s.points = evs.map(ev => { cum += ev.usd; return { t: ev.t, y: cum }; });
+    s.points.forEach(p => allTimes.push(p.t));
+  });
+  if (allTimes.length === 0) { host.innerHTML = '<div class="empty">No dated entries to chart</div>'; legend.innerHTML=''; return; }
+  const W = host.clientWidth || 420, H = 220;
+  const m = { t: 12, r: 12, b: 26, l: 46 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const tMin = Math.min(...allTimes), tMax = Math.max(...allTimes);
+  let yMax = 0; series.forEach(s => s.points.forEach(p => { if (p.y > yMax) yMax = p.y; }));
+  yMax = yMax * 1.08 || 1;
+  const xOf = t => m.l + (tMax===tMin ? iw/2 : (t - tMin) / (tMax - tMin) * iw);
+  const yOf = v => m.t + ih - (v / yMax) * ih;
+  // gridlines + y ticks
+  const ticks = 4; let grid = '', yticks = '';
+  for (let i=0; i<=ticks; i++) {
+    const val = yMax * i / ticks, y = yOf(val);
+    grid += `<line x1="${m.l}" y1="${y}" x2="${m.l+iw}" y2="${y}"/>`;
+    yticks += `<text class="tick" x="${m.l-8}" y="${y+3}" text-anchor="end">$${Math.round(val).toLocaleString()}</text>`;
+  }
+  // x ticks (start / mid / end)
+  const fmtDate = t => { const d = new Date(t); return d.toLocaleDateString('en-US',{month:'short', year:'2-digit'}); };
+  let xticks = '';
+  [tMin, (tMin+tMax)/2, tMax].forEach((t,i) => {
+    const anchor = i===0?'start':i===2?'end':'middle';
+    xticks += `<text class="tick" x="${xOf(t)}" y="${H-8}" text-anchor="${anchor}">${fmtDate(t)}</text>`;
+  });
+  // lines + end labels + hover dots
+  let paths = '', dots = '', endlabels = '';
+  series.forEach(s => {
+    if (!s.points.length) return;
+    const d = s.points.map((p,i) => (i?'L':'M') + xOf(p.t).toFixed(1) + ' ' + yOf(p.y).toFixed(1)).join(' ');
+    paths += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = s.points[s.points.length-1];
+    endlabels += `<circle cx="${xOf(last.t)}" cy="${yOf(last.y)}" r="3.2" fill="${s.color}"/>`;
+    s.points.forEach(p => {
+      const dstr = new Date(p.t).toLocaleDateString();
+      const ystr = p.y.toLocaleString(undefined,{maximumFractionDigits:0});
+      const tip = `<b>${escapeHtml(s.name)}</b><br>${dstr}<br>Cumulative $${ystr}`;
+      dots += `<circle cx="${xOf(p.t)}" cy="${yOf(p.y)}" r="9" fill="transparent" style="cursor:pointer" data-tip="${escapeHtml(tip)}"/>`;
+    });
+  });
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">
+    <g class="grid">${grid}</g>
+    <g class="axis"><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}"/><line x1="${m.l}" y1="${m.t+ih}" x2="${m.l+iw}" y2="${m.t+ih}"/></g>
+    ${yticks}${xticks}${paths}${endlabels}${dots}
+  </svg>`;
+  attachTips(host);
+  legend.innerHTML = series.map(s => `<span><span class="sw" style="background:${s.color}"></span>${escapeHtml(s.name)}</span>`).join('');
+}
+function renderBalanceChart() {
+  const host = document.getElementById('chart-balance');
+  const b = calcBalances();
+  const rate = b.rate;
+  const bars = [
+    { label: 'Sahil', value: b.mudiOwesSahil },
+    { label: 'Yogesh', value: b.mudiOwesYogesh },
+    { label: 'Net', value: b.mudiOwesSahil + b.mudiOwesYogesh, bold:true },
+  ];
+  const W = host.clientWidth || 420, H = 220;
+  const m = { t: 10, r: 64, b: 22, l: 58 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maxAbs = Math.max(1, ...bars.map(x => Math.abs(x.value))) * 1.12;
+  const zero = m.l + (maxAbs) / (2*maxAbs) * iw; // center
+  const xOf = v => m.l + (v + maxAbs) / (2*maxAbs) * iw;
+  const bh = 30, gap = (ih - bars.length*bh) / (bars.length+1);
+  const good = cssVar('--good'), bad = cssVar('--bad');
+  let rects = '', labels = '', vals = '';
+  bars.forEach((bar, i) => {
+    const y = m.t + gap + i*(bh+gap);
+    const x0 = zero, x1 = xOf(bar.value);
+    const x = Math.min(x0, x1), w = Math.max(2, Math.abs(x1 - x0));
+    const col = bar.value >= 0 ? bad : good; // Mudi owes = red (they owe), credit = green
+    const tip = `<b>${escapeHtml(bar.label)}</b><br>${bar.value>=0?'Mudi owes':'credit'} $${Math.abs(bar.value).toLocaleString(undefined,{maximumFractionDigits:0})}`;
+    rects += `<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="4" fill="${col}" opacity="${bar.bold?1:0.9}" style="cursor:pointer" data-tip="${escapeHtml(tip)}"/>`;
+    labels += `<text class="tick" x="${m.l-8}" y="${y+bh/2+4}" text-anchor="end" style="fill:var(--text-2);font-weight:${bar.bold?'700':'500'}">${bar.label}</text>`;
+    const vx = bar.value >= 0 ? x1+6 : x1-6;
+    vals += `<text class="vlabel" x="${vx}" y="${y+bh/2+4}" text-anchor="${bar.value>=0?'start':'end'}">${(bar.value<0?'-':'')+'$'+Math.abs(bar.value).toLocaleString(undefined,{maximumFractionDigits:0})}</text>`;
+  });
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">
+    <g class="axis"><line x1="${zero}" y1="${m.t}" x2="${zero}" y2="${m.t+ih}"/></g>
+    ${rects}${labels}${vals}
+  </svg>`;
+  attachTips(host);
+}
+window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(renderCharts, 180); });
+
+/* ---------------- Init ---------------- */
 document.getElementById('form-date').valueAsDate = new Date();
 fetchLiveRate(false);
 load();
