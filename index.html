@@ -581,6 +581,21 @@ function totals() {
 }
 function fmtUsd(v) { return '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 function fmtInr(v) { return '₹' + Math.abs(v).toLocaleString('en-IN', {maximumFractionDigits:0}); }
+/* Robust date handling — the sheet may return "YYYY-MM-DD", ISO, or full
+   "Wed Dec 10 2025 00:00:00 GMT+0530 (…)" strings. Normalise all of them. */
+function parseDate(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const d = new Date(raw + 'T00:00:00'); return isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(raw); return isNaN(d.getTime()) ? null : d;
+}
+function isoDate(raw) {
+  const d = parseDate(raw); if (!d) return '';
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), dy = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dy}`;
+}
+function dateMs(raw) { const d = parseDate(raw); return d ? d.getTime() : NaN; }
 function calcBalances() {
   const t = totals();
   const rate = Number(state.rate) || 90;
@@ -633,14 +648,22 @@ function getFilteredEntries() {
     (e.comment || '').toLowerCase().includes(q) ||
     String(e.amount).toLowerCase().includes(q) ||
     (e.date || '').includes(q));
-  if (from) list = list.filter(e => e.date && e.date >= from);
-  if (to)   list = list.filter(e => e.date && e.date <= to);
+  if (from) list = list.filter(e => { const iso = isoDate(e.date); return iso && iso >= from; });
+  if (to)   list = list.filter(e => { const iso = isoDate(e.date); return iso && iso <= to; });
+  const ms = e => { const t = dateMs(e.date); return isNaN(t) ? null : t; };
+  const byDate = (a,b,dir) => {
+    const ta = ms(a), tb = ms(b);
+    if (ta === null && tb === null) return 0;
+    if (ta === null) return 1;   // undated entries sink to the bottom
+    if (tb === null) return -1;
+    return dir === 'desc' ? tb - ta : ta - tb;
+  };
   const cmp = {
-    'date-desc': (a,b) => (b.date||'').localeCompare(a.date||''),
-    'date-asc':  (a,b) => (a.date||'').localeCompare(b.date||''),
+    'date-desc': (a,b) => byDate(a,b,'desc'),
+    'date-asc':  (a,b) => byDate(a,b,'asc'),
     'amt-desc':  (a,b) => Number(b.amount) - Number(a.amount),
     'amt-asc':   (a,b) => Number(a.amount) - Number(b.amount),
-  }[sort] || ((a,b) => (b.date||'').localeCompare(a.date||''));
+  }[sort] || ((a,b) => byDate(a,b,'desc'));
   list.sort(cmp);
   return { list, cfg };
 }
@@ -664,7 +687,7 @@ function renderSection() {
         return `<div class="entry">
           <div class="amt tnum ${e.amount<0?'neg':''}">${fmtSigned(e.amount)}</div>
           <div class="meta">
-            <div class="date">${e.date || 'no date'} &nbsp;${conv}</div>
+            <div class="date">${isoDate(e.date) || 'no date'} &nbsp;${conv}</div>
             ${e.comment ? `<div class="cmt">${escapeHtml(e.comment)}</div>` : ''}
           </div>
           ${VIEW_MODE ? '' : editBtns(e)}
@@ -781,7 +804,7 @@ function exportCSV() {
   state.entries.slice().sort((a,b)=>(a.person).localeCompare(b.person) || (b.date||'').localeCompare(a.date||''))
     .forEach(e => {
       const usd = e.currency === 'INR' ? Number(e.amount)/rate : Number(e.amount);
-      rows.push([e.person, e.currency, Number(e.amount).toFixed(2), usd.toFixed(2), e.date||'', e.comment||'']);
+      rows.push([e.person, e.currency, Number(e.amount).toFixed(2), usd.toFixed(2), isoDate(e.date), e.comment||'']);
     });
   const csv = rows.map(r => r.map(c => {
     const s = String(c);
@@ -803,9 +826,9 @@ function buildPrint() {
   const { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh } = b;
   const net = mudiOwesSahil + mudiOwesYogesh;
   const fmtP = (v,c) => c==='INR' ? fmtInr(v) : ((v<0?'-':'')+fmtUsd(v));
-  const rowsFor = p => state.entries.filter(e=>e.person===p)
-    .sort((a,b)=>(b.date||'').localeCompare(a.date||''))
-    .map(e => `<tr><td>${e.date||'—'}</td><td>${escapeHtml(e.comment||'')}</td><td>${fmtP(e.amount, e.currency)}</td></tr>`).join('');
+  const dsort = (a,b) => { const ta=dateMs(a.date), tb=dateMs(b.date); if(isNaN(ta)&&isNaN(tb))return 0; if(isNaN(ta))return 1; if(isNaN(tb))return -1; return tb-ta; };
+  const rowsFor = p => state.entries.filter(e=>e.person===p).sort(dsort)
+    .map(e => `<tr><td>${isoDate(e.date)||'—'}</td><td>${escapeHtml(e.comment||'')}</td><td>${fmtP(e.amount, e.currency)}</td></tr>`).join('');
   const sec = (title, sub, p, total, cur) => `
     <div class="p-sec">
       <h2>${title} <span style="font-weight:400;font-size:11px;color:#666">${sub}</span></h2>
@@ -836,11 +859,12 @@ function closeLedgers() { document.getElementById('ledger-modal').classList.remo
 function renderLedgers() {
   const b = calcBalances();
   const { t, rate, adv, sahilInUsd, mudiToSahil, mudiOwesSahil, mudiOwesYogesh } = b;
-  const entriesFor = p => state.entries.filter(e => e.person === p).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const dsort = (a,b) => { const ta=dateMs(a.date), tb=dateMs(b.date); if(isNaN(ta)&&isNaN(tb))return 0; if(isNaN(ta))return 1; if(isNaN(tb))return -1; return tb-ta; };
+  const entriesFor = p => state.entries.filter(e => e.person === p).sort(dsort);
   const renderEntries = (list, currency) => list.length === 0 ? '<div class="empty">No entries</div>'
     : list.map(e => `<div class="entry">
         <div class="amt tnum ${e.amount<0?'neg':''}">${(e.amount<0?'-':'') + (currency==='INR'?fmtInr(e.amount):fmtUsd(e.amount))}</div>
-        <div class="meta"><div class="date">${e.date || 'no date'}</div>${e.comment?`<div class="cmt">${escapeHtml(e.comment)}</div>`:''}</div>
+        <div class="meta"><div class="date">${isoDate(e.date) || 'no date'}</div>${e.comment?`<div class="cmt">${escapeHtml(e.comment)}</div>`:''}</div>
       </div>`).join('');
   const sahilE = entriesFor('sahil'), mudiE = entriesFor('mudi'), yogeshE = entriesFor('yogesh');
   const sahilHtml = `<div class="ledger-section">
@@ -904,8 +928,8 @@ function renderTimeChart() {
   // Build cumulative USD-equivalent points per person, over dated entries.
   let allTimes = [];
   series.forEach(s => {
-    const evs = state.entries.filter(e => e.person===s.key && e.date)
-      .map(e => ({ t: new Date(e.date + 'T00:00:00').getTime(),
+    const evs = state.entries.filter(e => e.person===s.key && !isNaN(dateMs(e.date)))
+      .map(e => ({ t: dateMs(e.date),
                    usd: s.key==='sahil' ? Number(e.amount)/rate : Number(e.amount) }))
       .sort((a,b) => a.t - b.t);
     let cum = 0;
