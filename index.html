@@ -253,6 +253,96 @@
   .edit-only {}
   body.view-mode .edit-only { display: none !important; }
 
+  /* ---------- Statement import ---------- */
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 44px 20px; text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--accent); background: var(--accent-weak);
+  }
+  .drop-zone .ico { font-size: 2.2rem; margin-bottom: 10px; }
+  .drop-zone .title { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+  .drop-zone .sub { font-size: 0.82rem; color: var(--muted); }
+  .drop-zone input[type=file] { display: none; }
+
+  .parsing-state { text-align: center; padding: 60px 20px; color: var(--text-2); }
+  .spinner {
+    width: 32px; height: 32px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .stmt-header {
+    background: var(--surface-2); border-radius: var(--radius-sm);
+    padding: 12px 14px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 0.86rem;
+  }
+  .stmt-header .card-name { font-weight: 600; color: var(--text-1); }
+  .stmt-header .meta { color: var(--muted); font-size: 0.78rem; }
+  .stmt-bulk {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+    padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-sm);
+    align-items: center;
+  }
+  .stmt-bulk .lbl { font-size: 0.78rem; color: var(--muted); font-weight: 500; margin-right: 4px; }
+  .stmt-bulk select { width: auto; padding: 5px 8px; font-size: 0.82rem; }
+
+  .stmt-table {
+    max-height: 55vh; overflow-y: auto; border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .stmt-row {
+    display: grid; grid-template-columns: 32px 78px 1fr 90px 1fr 1fr;
+    gap: 8px; padding: 8px 10px; align-items: center;
+    border-bottom: 1px solid var(--border-2); font-size: 0.84rem;
+  }
+  .stmt-row:last-child { border-bottom: none; }
+  .stmt-row.head { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; font-size: 0.75rem; color: var(--muted); z-index: 2; letter-spacing: 0.03em; text-transform: uppercase; }
+  .stmt-row .m { font-size: 0.78rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stmt-row .m .cat { color: var(--muted); font-size: 0.72rem; }
+  .stmt-row .a { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .stmt-row .a.neg { color: var(--good-text); }
+  .stmt-row select { padding: 4px 7px; font-size: 0.8rem; }
+  .stmt-row input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; }
+  .stmt-row.disabled { opacity: 0.4; }
+  .stmt-row.disabled select, .stmt-row.disabled input { pointer-events: none; }
+  .stmt-row.matched { background: color-mix(in srgb, var(--amber) 8%, transparent); }
+  .stmt-row.duplicate { background: color-mix(in srgb, var(--muted) 10%, transparent); }
+  .row-status { font-size: 0.72rem; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+  .row-status.new { background: var(--good-bg); color: var(--good-text); }
+  .row-status.dup { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+  .row-status.match { background: var(--amber-bg); color: var(--amber); }
+
+  .recon-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  .recon-tile {
+    padding: 12px; border-radius: var(--radius-sm); text-align: center;
+    background: var(--surface-2); border: 1px solid var(--border-2);
+  }
+  .recon-tile .n { font-size: 1.5rem; font-weight: 680; letter-spacing: -0.02em; }
+  .recon-tile .l { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .recon-tile.new .n { color: var(--good-text); }
+  .recon-tile.match .n { color: var(--amber); }
+  .recon-tile.dup .n { color: var(--muted); }
+
+  .stmt-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  @media (max-width: 700px) {
+    .stmt-row { grid-template-columns: 28px 66px 1fr auto; grid-template-areas: 'cb dt m a' 'cb dt p f' 'cb dt s s'; gap: 4px; }
+    .stmt-row.head { display: none; }
+    .stmt-row input[type=checkbox] { grid-area: cb; }
+    .stmt-row > .dt { grid-area: dt; font-size: 0.75rem; color: var(--muted); }
+    .stmt-row .m { grid-area: m; }
+    .stmt-row .a { grid-area: a; }
+    .stmt-row .p-sel { grid-area: p; }
+    .stmt-row .f-sel { grid-area: f; }
+    .stmt-row .s-cell { grid-area: s; }
+  }
+
   #print-area { display: none; }
   @media print {
     body { padding: 0; max-width: none; color: #000; background: #fff; }
@@ -319,6 +409,7 @@
   <button class="btn-ghost" onclick="openLedgers()">📊 Full ledgers</button>
   <button class="btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
   <button class="btn-ghost" onclick="printLedger()">🖨 Print / PDF</button>
+  <button class="btn-ghost edit-only" onclick="openImportStatement()">📄 Import statement</button>
   <button class="btn-ghost edit-only" id="import-btn" onclick="importHistorical()">📥 Import historical (61)</button>
 </div>
 
@@ -431,6 +522,17 @@
       <button class="btn-ghost" onclick="closeEdit()">Cancel</button>
       <button class="btn-primary" onclick="saveEdit()">Save changes</button>
     </div>
+  </div>
+</div>
+
+<!-- Statement import modal -->
+<div class="modal-bg" id="import-modal" onclick="if(event.target===this)closeImportStatement()">
+  <div class="modal" style="max-width:920px;">
+    <div class="modal-header">
+      <h2 id="import-title">📄 Import Amex statement</h2>
+      <button class="modal-close" onclick="closeImportStatement()">×</button>
+    </div>
+    <div id="import-content"></div>
   </div>
 </div>
 
@@ -893,7 +995,7 @@ async function importHistorical() {
       else if (e.person === 'mudi') fr = 'payment-to-amex';
       return { ...e, for: fr, source: 'manual' };
     });
-    const res = await api({ action: 'bulkAdd', entries: tagged });
+    const res = await api({ action: 'bulkAddHistorical', entries: tagged });
     if (res.error) throw new Error(res.error);
     await load();
     showStatus('Imported ' + (res.added || tagged.length) + ' entries');
@@ -1119,6 +1221,405 @@ function renderBalanceChart() {
   attachTips(host);
 }
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(renderCharts, 180); });
+
+/* ========================================================================
+   Statement Import (Phase 2)
+   ======================================================================== */
+
+const PDFJS_VER = '3.11.174';
+let pdfjsLoaded = false;
+let importState = null;  // { card, cardName, closingDate, entries, reconciled? }
+
+async function loadPdfJs() {
+  if (pdfjsLoaded && window.pdfjsLib) return;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.min.js`;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Could not load PDF.js from CDN. Check internet.'));
+    document.head.appendChild(s);
+  });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.worker.min.js`;
+  pdfjsLoaded = true;
+}
+
+/* --- Parser -------------------------------------------------------- */
+async function parseStatementPdf(file) {
+  await loadPdfJs();
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+
+  // Extract items across pages, group into rows (5-px y-bucket)
+  const BUCKET = 5;
+  const rows = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const c = await page.getTextContent();
+    const bucketMap = new Map();
+    for (const it of c.items) {
+      const s = (it.str || '').trim();
+      if (!s) continue;
+      const y = it.transform[5];
+      const b = Math.round(y / BUCKET) * BUCKET;
+      if (!bucketMap.has(b)) bucketMap.set(b, []);
+      bucketMap.get(b).push({str: s, x: it.transform[4]});
+    }
+    for (const [y, its] of bucketMap) {
+      its.sort((a,b) => a.x - b.x);
+      const text = its.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+      if (text) rows.push({page: p, y, items: its, text});
+    }
+  }
+  rows.sort((a,b) => a.page - b.page || b.y - a.y);
+
+  // Card + closing date from p.1
+  const firstText = rows.filter(r => r.page === 1).map(r => r.text).join(' ');
+  let card = '', cardName = '';
+  if (/Bonvoy Brilliant/.test(firstText)) { card='bonvoy_brilliant'; cardName='Bonvoy Brilliant Amex'; }
+  else if (/Hilton Honors Aspire/i.test(firstText)) { card='hilton_aspire'; cardName='Hilton Honors Aspire'; }
+  else throw new Error('Unrecognized card. Currently supports Bonvoy Brilliant and Hilton Aspire.');
+  const cd = firstText.match(/Closing Date\s*(\d{2})\/(\d{2})\/(\d{2})/);
+  const closingDate = cd ? `20${cd[3]}-${cd[1]}-${cd[2]}` : '';
+
+  // Section markers - order matters (checked in order)
+  const markers = [
+    {re: /^Payments\s+Amount\s*$/, kind: 'payments'},
+    {re: /^Credits\s+Amount\s*$/, kind: 'credits'},
+    {re: /^Card Ending\s+[\d\-]+/, kind: 'charges'},
+    {re: /^Detail Continued\s*$/, kind: 'charges'},  // page 2+ continuation
+    {re: /^(Fees|Interest Charged|Total Fees|Total Interest|About Trailing|20\d\d Fees|Interest Charge Calculation|Points Earned|Bonus Points|Total Points|Hilton Honors Points|Marriott Bonvoy Member|IMPORTANT NOTICES|Change of Address|Pay Your Bill|Payment Coupon|Continued on reverse|End of|EFT Error|Total Payments and Credits|Total\s*New Charges)/, kind: null}
+  ];
+
+  // Walk rows top-to-bottom, track current section, collect date anchors
+  const anchors = [];
+  let section = null;
+  for (const r of rows) {
+    let matched = false;
+    for (const m of markers) { if (m.re.test(r.text)) { section = m.kind; matched = true; break; } }
+    if (matched) continue;
+    if (!section) continue;
+    const dm = r.text.match(/^(\d{2})\/(\d{2})\/(\d{2})\*?/);
+    if (dm && +dm[1]>=1 && +dm[1]<=12 && +dm[2]>=1 && +dm[2]<=31) {
+      anchors.push({page: r.page, y: r.y, dateStr: `${dm[1]}/${dm[2]}/${dm[3]}`, iso: `20${dm[3]}-${dm[1]}-${dm[2]}`, section});
+    }
+  }
+
+  // Bands: bounded by adjacent anchors on same page (±0.01 to avoid overlap)
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    const prev = i > 0 && anchors[i-1].page === a.page ? anchors[i-1] : null;
+    const next = i+1 < anchors.length && anchors[i+1].page === a.page ? anchors[i+1] : null;
+    a.yTop = prev ? Math.min(a.y + 18, (prev.y + a.y) / 2 - 0.01) : a.y + 18;
+    a.yBottom = next ? Math.max(a.y - 22, (next.y + a.y) / 2 + 0.01) : a.y - 22;
+  }
+
+  // Junk phrases to strip from merchant text (section headers that leak into bands)
+  const junkPhrases = [
+    'Payments Amount', 'Credits Amount', 'Foreign Spend Amount', 'Foreign Spend',
+    'Foreign', 'Spend Amount', 'Detail Continued', 'Detail',
+    'SAHIL GULATI', 'Card Ending 7-91000', 'Card Ending 3-31007',
+    'Total New Charges', 'New Charges Summary Total', 'New Charges',
+    'Summary Total', 'Summary', 'Total'
+  ];
+
+  const entries = [];
+  for (const a of anchors) {
+    const band = rows.filter(r => r.page === a.page && r.y >= a.yBottom && r.y <= a.yTop);
+    band.sort((x,y) => y.y - x.y);  // top-to-bottom
+    let text = band.map(r => r.text).join(' ').replace(/\s+/g, ' ').trim();
+    text = text.replace(a.dateStr + '*', '').replace(a.dateStr, '').trim();
+
+    const amts = [...text.matchAll(/(-?)\$([\d,]+\.\d{2})/g)];
+    if (!amts.length) continue;
+    const last = amts[amts.length - 1];
+    const amount = (last[1] === '-' ? -1 : 1) * parseFloat(last[2].replace(/,/g,''));
+    text = (text.slice(0, last.index) + ' ' + text.slice(last.index + last[0].length)).replace(/\s+/g,' ').trim();
+
+    let foreignAmount = null, foreignCurrency = '';
+    const fx = text.match(/([\d,]+\.\d{2})\s+((?:Malaysian|Indian|United\s*Arab\s*Emirat[a-z]*|Euros?|British\s*Pound[s]?|Japanese\s*Yen|Australian\s*Dollar[s]?|Canadian\s*Dollar[s]?|Mexican\s*Peso[s]?|Chinese\s*Yuan|Singapore\s*Dollar[s]?|Hong\s*Kong\s*Dollar[s]?|Thai\s*Baht|Swiss\s*Franc[s]?|South\s*Korean\s*Won|Vietnamese\s*Dong|Indonesian\s*Rupiah|Philippine\s*Peso[s]?|Israeli\s*Shekel[s]?|Turkish\s*Lira|Norwegian\s*Kroner?|Danish\s*Kroner?|Swedish\s*Kroner?|Brazilian\s*Real|New\s*Zealand\s*Dollar[s]?)(?:\s*(?:Ringgits|Rupees|Dirhams|Pounds|Yen|Dollars|Pesos|Yuan|Baht|Won|Francs|Kroner|Real|Lira|Rupiah|Shekels|Dong))?)/i);
+    if (fx) {
+      foreignAmount = parseFloat(fx[1].replace(/,/g,''));
+      foreignCurrency = fx[2].replace(/\s+/g,' ').trim();
+      text = (text.slice(0, fx.index) + ' ' + text.slice(fx.index + fx[0].length)).replace(/\s+/g,' ').trim();
+    }
+
+    // Strip junk phrases
+    for (const j of junkPhrases) {
+      text = text.split(j).join(' ');
+    }
+    text = text.replace(/\s+/g, ' ').replace(/\*/g,'').trim();
+    const merchant = text.substring(0, 120);
+
+    entries.push({
+      idx: entries.length,
+      date: a.iso, merchant,
+      amount: (a.section === 'payments' || a.section === 'credits') ? -Math.abs(amount) : Math.abs(amount),
+      foreignAmount, foreignCurrency,
+      section: a.section
+    });
+  }
+
+  return { card, cardName, closingDate, entries };
+}
+
+/* --- UI: open / close ---------------------------------------------- */
+function openImportStatement() {
+  importState = null;
+  document.getElementById('import-modal').classList.add('show');
+  renderImportStep('drop');
+}
+function closeImportStatement() {
+  document.getElementById('import-modal').classList.remove('show');
+  importState = null;
+}
+
+/* --- UI: step renderers -------------------------------------------- */
+function renderImportStep(step) {
+  const c = document.getElementById('import-content');
+  if (step === 'drop') renderStepDrop(c);
+  else if (step === 'parsing') renderStepParsing(c);
+  else if (step === 'preview') renderStepPreview(c);
+  else if (step === 'done') renderStepDone(c);
+}
+
+function renderStepDrop(c) {
+  c.innerHTML = `
+    <label class="drop-zone" id="drop-zone">
+      <div class="ico">📄</div>
+      <div class="title">Drop your Amex PDF here — or click to choose</div>
+      <div class="sub">Supports Bonvoy Brilliant &amp; Hilton Aspire. Nothing is uploaded; parsing happens in your browser.</div>
+      <input type="file" id="pdf-input" accept="application/pdf,.pdf">
+    </label>
+    <div style="font-size:0.78rem;color:var(--muted);margin-top:12px;line-height:1.5">
+      Parser extracts <b>Payments</b>, <b>Credits</b>, and all <b>Charges</b> with date, merchant, amount, and any foreign spend info.
+      You'll tag each row's owner and any <code>for</code> before importing.
+    </div>`;
+  const zone = document.getElementById('drop-zone');
+  const input = document.getElementById('pdf-input');
+  input.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragging'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragging');
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+}
+
+function renderStepParsing(c) {
+  c.innerHTML = `<div class="parsing-state"><div class="spinner"></div>Reading PDF…</div>`;
+}
+
+async function handleFile(file) {
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+    showStatus('That doesn\'t look like a PDF', true); return;
+  }
+  renderImportStep('parsing');
+  try {
+    const parsed = await parseStatementPdf(file);
+    if (!parsed.entries.length) throw new Error('No transactions found in this PDF.');
+    // Auto-tag defaults
+    parsed.entries.forEach(e => {
+      if (e.section === 'payments') { e.person = 'mudi'; e.for = 'payment-to-amex'; e.include = true; }
+      else if (e.section === 'credits') { e.person = 'mudi'; e.for = 'payment-to-amex'; e.include = true; }
+      else { e.person = 'sahil'; e.for = 'self'; e.include = true; }
+    });
+    // Reconcile against existing ledger entries
+    reconcileEntries(parsed);
+    importState = parsed;
+    renderImportStep('preview');
+  } catch (e) {
+    document.getElementById('import-content').innerHTML =
+      `<div style="padding:20px;text-align:center;color:var(--bad)">
+        <b>Parse failed:</b> ${escapeHtml(e.message)}<br><br>
+        <button class="btn-ghost" onclick="renderImportStep('drop')">Try another file</button>
+      </div>`;
+  }
+}
+
+function reconcileEntries(parsed) {
+  // Match each parsed entry against existing state.entries by amount + date proximity
+  // Match kinds: 'duplicate' (same statement already imported), 'match' (existing manual entry, likely same real-world tx)
+  const statementSource = 'statement:' + parsed.closingDate + ':' + parsed.card;
+  for (const e of parsed.entries) {
+    e.status = 'new';
+    e.matchId = null;
+    const amt = Math.abs(e.amount);
+    const eDate = new Date(e.date + 'T00:00:00').getTime();
+    // Look for exact-amount matches with dates within ±3 days
+    for (const existing of state.entries) {
+      const eAmt = Math.abs(Number(existing.amount));
+      if (Math.abs(eAmt - amt) > 0.01) continue;
+      const exDate = existing.date ? new Date(existing.date + 'T00:00:00').getTime() : null;
+      if (exDate === null) continue;
+      const dayDiff = Math.abs(exDate - eDate) / (86400000);
+      if (dayDiff > 3) continue;
+      // Match found
+      if ((existing.source || '').startsWith('statement:' + parsed.closingDate)) {
+        e.status = 'duplicate'; e.matchId = existing.id;
+        e.include = false;  // don't re-import
+        break;
+      } else {
+        e.status = 'match'; e.matchId = existing.id;
+        // Still importable but user should decide
+      }
+    }
+  }
+}
+
+function renderStepPreview(c) {
+  const s = importState;
+  const total = s.entries.length;
+  const dupCount = s.entries.filter(e => e.status === 'duplicate').length;
+  const matchCount = s.entries.filter(e => e.status === 'match').length;
+  const newCount = s.entries.filter(e => e.status === 'new').length;
+  c.innerHTML = `
+    <div class="stmt-header">
+      <div>
+        <div class="card-name">${escapeHtml(s.cardName)} · ${escapeHtml(s.closingDate || 'no closing date')}</div>
+        <div class="meta">Detected ${total} rows · ${s.entries.filter(x=>x.section==='payments').length} payments · ${s.entries.filter(x=>x.section==='credits').length} credits · ${s.entries.filter(x=>x.section==='charges').length} charges</div>
+      </div>
+    </div>
+    <div class="recon-summary">
+      <div class="recon-tile new"><div class="n">${newCount}</div><div class="l">new to import</div></div>
+      <div class="recon-tile match"><div class="n">${matchCount}</div><div class="l">matches an existing entry</div></div>
+      <div class="recon-tile dup"><div class="n">${dupCount}</div><div class="l">already imported (skipped)</div></div>
+    </div>
+    <div class="stmt-bulk">
+      <span class="lbl">Bulk:</span>
+      <button class="btn-ghost btn-sm" onclick="stmtBulkSelect(true)">Select all</button>
+      <button class="btn-ghost btn-sm" onclick="stmtBulkSelect(false)">Deselect all</button>
+      <span style="margin-left:8px;" class="lbl">Set selected to:</span>
+      <button class="btn-ghost btn-sm" onclick="stmtBulkTag('sahil','self')">Sahil personal</button>
+      <button class="btn-ghost btn-sm" onclick="stmtBulkTag('sahil','mudi')">Sahil for Mudi</button>
+      <button class="btn-ghost btn-sm" onclick="stmtBulkTag('yogesh','self')">Yogesh</button>
+    </div>
+    <div class="stmt-table" id="stmt-table">
+      ${renderStmtRows()}
+    </div>
+    <div class="stmt-actions">
+      <button class="btn-ghost" onclick="renderImportStep('drop')">← Choose different file</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-ghost" onclick="closeImportStatement()">Cancel</button>
+        <button class="btn-primary" onclick="commitImport()" id="import-commit-btn">Import selected →</button>
+      </div>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:10px;line-height:1.5">
+      💡 Tag Yogesh's charges by clicking their <b>Person</b> dropdown, or select multiple checkboxes and bulk-assign.
+      Matched rows (yellow) already exist in your ledger — you can still import them to convert manual entries to statement-tagged.
+      Duplicates (grey) are locked — they were imported from this same statement previously.
+    </div>`;
+}
+
+function renderStmtRows() {
+  const s = importState;
+  const headerRow = `<div class="stmt-row head">
+    <div></div><div>Date</div><div>Merchant</div><div>Amount</div><div>Person</div><div>Tag</div>
+  </div>`;
+  const rows = s.entries.map((e, i) => renderOneStmtRow(e, i)).join('');
+  return headerRow + rows;
+}
+
+function renderOneStmtRow(e, i) {
+  const statusPill =
+    e.status === 'new' ? `<span class="row-status new">new</span>` :
+    e.status === 'match' ? `<span class="row-status match">matches manual</span>` :
+    `<span class="row-status dup">already imported</span>`;
+  const rowCls = e.status === 'duplicate' ? 'stmt-row duplicate disabled' :
+                 e.status === 'match' ? 'stmt-row matched' : 'stmt-row';
+  const personOpts = ['sahil','mudi','yogesh'].map(p =>
+    `<option value="${p}" ${e.person===p?'selected':''}>${p[0].toUpperCase()+p.slice(1)}</option>`).join('');
+  const forOpts = FOR_OPTIONS[e.person].map(o =>
+    `<option value="${o.value}" ${e.for===o.value?'selected':''}>${o.label.replace(/ \(.*/,'')}</option>`).join('');
+  const foreignInfo = e.foreignAmount ? `<span class="cat">${e.foreignAmount} ${escapeHtml(e.foreignCurrency)} · </span>` : '';
+  return `<div class="${rowCls}" data-i="${i}">
+    <input type="checkbox" ${e.include?'checked':''} ${e.status==='duplicate'?'disabled':''} onchange="stmtToggle(${i}, this.checked)">
+    <div class="dt" style="font-size:0.78rem;color:var(--text-2)">${e.date.slice(5)}</div>
+    <div class="m">${escapeHtml(e.merchant)}${e.section!=='charges'?` <span class="cat">(${e.section})</span>`:''}<div class="cat">${foreignInfo}${statusPill}</div></div>
+    <div class="a ${e.amount<0?'neg':''}">${e.amount<0?'-':''}$${Math.abs(e.amount).toFixed(2)}</div>
+    <select class="p-sel" onchange="stmtSetPerson(${i}, this.value)">${personOpts}</select>
+    <select class="f-sel" onchange="stmtSetFor(${i}, this.value)">${forOpts}</select>
+  </div>`;
+}
+
+function stmtToggle(i, on) { importState.entries[i].include = on; updateCommitBtn(); }
+function stmtBulkSelect(on) {
+  importState.entries.forEach(e => { if (e.status !== 'duplicate') e.include = on; });
+  document.getElementById('stmt-table').innerHTML = renderStmtRows();
+  updateCommitBtn();
+}
+function stmtBulkTag(person, forVal) {
+  importState.entries.forEach(e => {
+    if (e.include && e.status !== 'duplicate') {
+      e.person = person;
+      // Reset for to a valid option
+      const valid = FOR_OPTIONS[person].map(o => o.value);
+      e.for = valid.includes(forVal) ? forVal : valid[0];
+    }
+  });
+  document.getElementById('stmt-table').innerHTML = renderStmtRows();
+}
+function stmtSetPerson(i, val) {
+  importState.entries[i].person = val;
+  // Reset for to first valid option
+  importState.entries[i].for = FOR_OPTIONS[val][0].value;
+  document.getElementById('stmt-table').innerHTML = renderStmtRows();
+}
+function stmtSetFor(i, val) { importState.entries[i].for = val; }
+function updateCommitBtn() {
+  const n = importState.entries.filter(e => e.include && e.status !== 'duplicate').length;
+  const btn = document.getElementById('import-commit-btn');
+  if (btn) btn.textContent = `Import ${n} selected →`;
+}
+
+async function commitImport() {
+  const s = importState;
+  const toImport = s.entries.filter(e => e.include && e.status !== 'duplicate');
+  if (!toImport.length) { showStatus('Nothing selected', true); return; }
+  const source = 'statement:' + s.closingDate + ':' + s.card;
+  // Build payload
+  const payload = toImport.map(e => ({
+    person: e.person,
+    for: e.for,
+    currency: 'USD',
+    amount: Math.abs(e.amount),  // Amount always positive; person+for determines flow
+    date: e.date,
+    comment: e.merchant + (e.foreignAmount ? ` (${e.foreignAmount} ${e.foreignCurrency})` : ''),
+    source: source,
+    card: s.card
+  }));
+  try {
+    document.getElementById('import-content').innerHTML = `<div class="parsing-state"><div class="spinner"></div>Importing ${toImport.length} entries…</div>`;
+    const res = await api({ action: 'bulkAdd', entries: payload });
+    if (res.error) throw new Error(res.error);
+    await load();
+    renderImportStep('done');
+    // Store count for done screen
+    importState.imported = res.added || payload.length;
+  } catch (e) {
+    document.getElementById('import-content').innerHTML =
+      `<div style="padding:20px;text-align:center;color:var(--bad)">
+        <b>Import failed:</b> ${escapeHtml(e.message)}<br><br>
+        <button class="btn-ghost" onclick="renderImportStep('preview')">← Back to preview</button>
+      </div>`;
+  }
+}
+
+function renderStepDone(c) {
+  const n = importState.imported || 0;
+  c.innerHTML = `
+    <div style="padding:30px 20px; text-align:center;">
+      <div style="font-size:2.4rem;">✅</div>
+      <div style="font-size:1.1rem;font-weight:600;margin-top:10px;">Imported ${n} entries</div>
+      <div style="font-size:0.85rem;color:var(--muted);margin-top:6px;">
+        Tagged with <code>source=statement:${importState.closingDate}:${importState.card}</code>
+      </div>
+      <div style="margin-top:20px;display:flex;gap:8px;justify-content:center;">
+        <button class="btn-ghost" onclick="renderImportStep('drop')">Import another</button>
+        <button class="btn-primary" onclick="closeImportStatement()">Done</button>
+      </div>
+    </div>`;
+}
 
 /* ---------------- Init ---------------- */
 document.getElementById('form-date').valueAsDate = new Date();
