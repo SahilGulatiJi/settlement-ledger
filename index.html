@@ -746,19 +746,32 @@ function populateFilterFor() {
 }
 
 /* ---------------- Calc ---------------- */
+function normalizedFor(e) {
+  // If for is set, use it. Otherwise fall back to the person's historical default
+  // (same defaults the migration would apply). This makes the client resilient to
+  // entries that predate the schema, or partial migrations.
+  if (e.for) return e.for;
+  if (e.person === 'sahil')  return 'mudi';
+  if (e.person === 'mudi')   return 'payment-to-amex';
+  if (e.person === 'yogesh') return 'self';
+  return '';
+}
+
 function totals() {
-  // Sum by (person, for, currency). We only need certain combos for the settlement math.
   const filt = (p, forVal, cur) => state.entries
-    .filter(e => e.person === p && (!forVal || e.for === forVal) && (!cur || e.currency === cur))
+    .filter(e => e.person === p && (!forVal || normalizedFor(e) === forVal) && (!cur || e.currency === cur))
     .reduce((a,b) => a + Number(b.amount), 0);
   return {
-    sahilForMudiINR:  filt('sahil','mudi','INR'),
-    sahilForMudiUSD:  filt('sahil','mudi','USD'),
+    sahilForMudiINR:   filt('sahil','mudi','INR'),
+    sahilForMudiUSD:   filt('sahil','mudi','USD'),
     sahilForYogeshUSD: filt('sahil','yogesh','USD'),
     sahilForYogeshINR: filt('sahil','yogesh','INR'),
-    sahilTotal: filt('sahil'),
-    mudiTotal:  filt('mudi'),
-    yogeshTotal: filt('yogesh','self')  // negative "return indigo" rows subtract correctly
+    sahilTotal:  filt('sahil'),
+    mudiTotal:   filt('mudi'),
+    // Yogesh only has one valid 'for' value ('self') — sum ALL yogesh entries
+    // so anything with a missing or unexpected tag still counts. Negative refunds
+    // ("return indigo" rows) subtract naturally.
+    yogeshTotal: filt('yogesh')
   };
 }
 function fmtUsd(v) { return '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
@@ -879,7 +892,7 @@ function getFilteredEntries() {
   const forFilter = document.getElementById('filter-for').value;
   const sort = document.getElementById('sort').value;
   let list = state.entries.filter(e => e.person === currentPerson);
-  if (forFilter) list = list.filter(e => (e.for || '') === forFilter);
+  if (forFilter) list = list.filter(e => normalizedFor(e) === forFilter);
   if (q) list = list.filter(e =>
     (e.comment || '').toLowerCase().includes(q) ||
     String(e.amount).toLowerCase().includes(q) ||
@@ -920,8 +933,9 @@ function renderSection() {
         const conv = cur === 'INR'
           ? `<span class="conv">≈ ${fmtUsd(e.amount/rate)}</span>`
           : `<span class="conv">≈ ${fmtInr(e.amount*rate)}</span>`;
-        const forCls = FOR_BADGE_CLASS[e.for] || 'self';
-        const forLbl = FOR_LABEL[e.for] || (e.for || '—');
+        const nf = normalizedFor(e);
+        const forCls = FOR_BADGE_CLASS[nf] || 'self';
+        const forLbl = FOR_LABEL[nf] || (nf || '—');
         return `<div class="entry">
           <div class="amt tnum ${e.amount<0?'neg':''}">${fmtSigned(e.amount, cur)}</div>
           <div class="meta">
@@ -1128,11 +1142,12 @@ function renderLedgers() {
   const renderEntries = (list) => list.length === 0 ? '<div class="empty">No entries</div>'
     : list.map(e => {
         const cur = e.currency || 'USD';
-        const forCls = FOR_BADGE_CLASS[e.for] || 'self';
+        const nf = normalizedFor(e);
+        const forCls = FOR_BADGE_CLASS[nf] || 'self';
         return `<div class="entry">
           <div class="amt tnum ${e.amount<0?'neg':''}">${(e.amount<0?'-':'') + (cur==='INR'?fmtInr(e.amount):fmtUsd(e.amount))}</div>
           <div class="meta">
-            <div class="date"><span class="for-badge ${forCls}">${FOR_LABEL[e.for]||''}</span>${isoDate(e.date) || 'no date'}</div>
+            <div class="date"><span class="for-badge ${forCls}">${FOR_LABEL[nf]||''}</span>${isoDate(e.date) || 'no date'}</div>
             ${e.comment?`<div class="cmt">${escapeHtml(e.comment)}</div>`:''}
           </div>
         </div>`;
