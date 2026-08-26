@@ -86,26 +86,39 @@
   .card-head h2 { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
   .section-label { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 22px 2px 12px; }
 
-  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .kpi {
+  .kpi-tier { display: grid; gap: 10px; margin-bottom: 10px; }
+  .kpi-tier.raw { grid-template-columns: repeat(3, 1fr); }
+  .kpi-tier.settle { grid-template-columns: 1fr 1fr 1.2fr; }
+  .kpi-mini {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+    padding: 14px 15px; box-shadow: var(--shadow); position: relative; overflow: hidden;
   }
-  .kpi::before {
+  .kpi-mini::before {
     content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
     background: var(--tile-accent, var(--accent));
   }
-  .kpi .label { font-size: 0.78rem; color: var(--text-2); font-weight: 500; display: flex; align-items: center; gap: 6px; }
-  .kpi .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tile-accent, var(--accent)); }
-  .kpi .value { font-size: 1.5rem; font-weight: 680; letter-spacing: -0.02em; margin-top: 8px; }
-  .kpi .value.pos { color: var(--good-text); }
-  .kpi .value.neg { color: var(--bad); }
-  .kpi .alt { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-  .kpi.net { background: linear-gradient(145deg, var(--s-sahil), #6f4bd4); border: none; color: #fff; }
-  .kpi.net::before { display: none; }
-  .kpi.net .label, .kpi.net .alt { color: rgba(255,255,255,0.85); }
-  .kpi.net .value { color: #fff; }
-  .kpi.net .dot { background: #fff; }
+  .kpi-mini .label { font-size: 0.74rem; color: var(--text-2); font-weight: 550; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .kpi-mini .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tile-accent, var(--accent)); flex-shrink: 0; }
+  .kpi-mini .value { font-size: 1.35rem; font-weight: 680; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi-mini .value.pos { color: var(--good-text); }
+  .kpi-mini .value.neg { color: var(--bad); }
+  .kpi-mini .sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .kpi-mini .formula { font-size: 0.7rem; color: var(--muted); margin-top: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kpi-mini.big { background: linear-gradient(145deg, var(--s-sahil), #6f4bd4); border: none; color: #fff; }
+  .kpi-mini.big::before { display: none; }
+  .kpi-mini.big .label, .kpi-mini.big .sub, .kpi-mini.big .formula { color: rgba(255,255,255,0.85); }
+  .kpi-mini.big .value { color: #fff; }
+  .kpi-mini.big .dot { background: #fff; }
+  .rate-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem;
+    padding: 2px 8px; border-radius: 10px; background: var(--surface-3);
+    color: var(--text-2); font-weight: 500; margin-left: 8px;
+  }
+  .rate-pill.live { background: var(--good-bg); color: var(--good-text); }
+  .rate-pill.fallback { background: var(--amber-bg); color: var(--amber); }
+  @media (max-width: 720px) {
+    .kpi-tier.raw, .kpi-tier.settle { grid-template-columns: 1fr; }
+  }
 
   button {
     font-family: inherit; cursor: pointer; border-radius: var(--radius-sm);
@@ -203,7 +216,7 @@
   .subtotal .count { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
 
   .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } .settings-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } .settings-grid { grid-template-columns: 1fr; } }
   .chart-card h3 { font-size: 0.92rem; font-weight: 620; margin-bottom: 3px; }
   .chart-card .csub { font-size: 0.76rem; color: var(--muted); margin-bottom: 12px; }
   .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
@@ -346,7 +359,7 @@
   #print-area { display: none; }
   @media print {
     body { padding: 0; max-width: none; color: #000; background: #fff; }
-    .topbar, .card, .kpis, .section-label, .charts, .tabs, .toolbar-actions, .modal-bg, .status, .chart-tip, .migration-banner { display: none !important; }
+    .topbar, .card, #kpis, .section-label, .charts, .tabs, .toolbar-actions, .modal-bg, .status, .chart-tip, .migration-banner { display: none !important; }
     #print-area { display: block; color: #000; }
     #print-area h1 { font-size: 20px; margin-bottom: 4px; }
     #print-area .p-sub { font-size: 12px; color: #444; margin-bottom: 16px; }
@@ -381,8 +394,8 @@
   <button class="btn-warn btn-sm" onclick="runMigration()">Run migration</button>
 </div>
 
-<div class="kpis" id="kpis">
-  <div class="kpi"><div class="label">Loading…</div></div>
+<div id="kpis">
+  <div class="kpi-mini"><div class="label">Loading…</div></div>
 </div>
 
 <div class="section-label">Overview</div>
@@ -468,15 +481,18 @@
 <details class="card edit-only" id="settings-card">
   <summary style="cursor:pointer; font-weight:600; font-size:0.86rem; letter-spacing:0.03em; text-transform:uppercase; color:var(--muted); list-style:none;">⚙ Rate &amp; settings</summary>
   <div style="margin-top:16px;">
+    <div style="font-size:0.82rem; color:var(--text-2); margin-bottom:10px; line-height:1.5">
+      All USD conversions use the <b>live</b> USD/INR rate below. The stored rate is a fallback if the live fetch fails (offline, API down).
+    </div>
     <div class="live-rate">
       <span>Live USD→INR: <b id="live-value">…</b> <span class="ts" id="live-ts"></span></span>
       <div style="display:flex; gap:8px;">
         <button class="btn-ghost btn-sm" onclick="fetchLiveRate(true)">Refresh</button>
-        <button class="btn-primary btn-sm" onclick="useLiveRate()">Use this rate</button>
+        <button class="btn-primary btn-sm" onclick="useLiveRate()">Save as fallback</button>
       </div>
     </div>
     <div class="settings-grid">
-      <label class="field"><span>Exchange rate (INR per USD)</span><input type="number" id="rate" step="0.01"></label>
+      <label class="field"><span>Fallback rate (INR per USD)</span><input type="number" id="rate" step="0.01"></label>
       <label class="field"><span>Yogesh's advance (USD)</span><input type="number" id="advance" step="0.01"></label>
       <button class="btn-primary" onclick="saveSettings()">Save</button>
     </div>
@@ -486,7 +502,7 @@
 
 <div class="card" id="rate-display" style="display:none;">
   <div style="font-size:0.86rem; color:var(--text-2);">
-    Exchange rate <b id="rate-display-value" class="tnum">—</b> INR/USD · Yogesh advance <b id="advance-display-value" class="tnum">—</b>
+    Rate <b id="rate-display-value" class="tnum">—</b> INR/USD (live) · Yogesh advance <b id="advance-display-value" class="tnum">—</b>
   </div>
   <div class="rate-meta" id="rate-updated-view"></div>
 </div>
@@ -628,15 +644,21 @@ async function fetchLiveRate(showStatusMsg) {
       const d = await r.json(); const parsed = s.parse(d);
       if (parsed.rate) {
         liveRate = parsed.rate; liveRateDate = parsed.date;
-        document.getElementById('live-value').textContent = parsed.rate.toFixed(4);
-        document.getElementById('live-ts').textContent = '(' + parsed.date + ' · ' + s.name + ')';
+        const lv = document.getElementById('live-value');
+        if (lv) lv.textContent = parsed.rate.toFixed(4);
+        const lts = document.getElementById('live-ts');
+        if (lts) lts.textContent = '(' + parsed.date + ' · ' + s.name + ')';
         if (showStatusMsg) showStatus('Live rate refreshed');
+        // Re-render KPIs and charts if data is loaded
+        if (state.entries && state.entries.length) render();
         return;
       }
     } catch(e) { /* try next */ }
   }
-  document.getElementById('live-value').textContent = 'unavailable';
-  document.getElementById('live-ts').textContent = '';
+  const lv = document.getElementById('live-value');
+  if (lv) lv.textContent = 'unavailable';
+  const lts = document.getElementById('live-ts');
+  if (lts) lts.textContent = '';
   if (showStatusMsg) showStatus('Could not fetch live rate', true);
 }
 async function useLiveRate() {
@@ -663,10 +685,11 @@ async function load() {
     document.getElementById('rate-updated').textContent =
       ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : 'Rate not yet updated';
     if (VIEW_MODE) {
-      document.getElementById('rate-display-value').textContent = state.rate;
+      const er = effectiveRate();
+      document.getElementById('rate-display-value').textContent = er.rate.toFixed(2);
       document.getElementById('advance-display-value').textContent = fmtUsd(state.yogeshAdvance);
       document.getElementById('rate-updated-view').textContent =
-        ts ? 'Rate last updated: ' + new Date(ts).toLocaleString() : '';
+        er.source === 'live' ? 'Live rate · ' + (er.date || 'now') : 'Fallback rate (live unavailable)';
     }
     const btn = document.getElementById('import-btn');
     if (btn) btn.style.display = state.historicalImported ? 'none' : '';
@@ -754,18 +777,21 @@ function isoDate(raw) {
 }
 function dateMs(raw) { const d = parseDate(raw); return d ? d.getTime() : NaN; }
 
+function effectiveRate() {
+  // Prefer live rate; fall back to stored rate. Returns {rate, source}
+  if (liveRate) return { rate: liveRate, source: 'live', date: liveRateDate };
+  return { rate: Number(state.rate) || 90, source: 'fallback', date: state.rateUpdatedAt };
+}
+
 function calcBalances() {
   const t = totals();
-  const rate = Number(state.rate) || 90;
+  const er = effectiveRate();
+  const rate = er.rate;
   const adv = Number(state.yogeshAdvance) || 0;
 
   // Sahil's claim on Mudi = Sahil-for-Mudi entries (INR converted + USD directly)
-  //                       + Sahil-for-Yogesh INR entries (Sahil paid cash for Yogesh's advance — need to be repaid via Yogesh's advance mechanism)
-  // Wait: sahil-for-yogesh entries reduce Mudi-owes-Yogesh (Yogesh got the value, drawing advance).
-  //       They do NOT affect Sahil vs Mudi directly (Mudi's card payment covers them, same as Yogesh column entries).
-  // So we treat sahil-for-yogesh identically to yogesh-self entries in the math.
-
   const sahilClaim = t.sahilForMudiINR / rate + t.sahilForMudiUSD;
+  // Yogesh consumed = own entries + sahil paid for yogesh entries (whether INR or USD)
   const yogeshConsumed = t.yogeshTotal + t.sahilForYogeshUSD + (t.sahilForYogeshINR / rate);
   const mudiPaid = t.mudiTotal;
   const sahilNet = mudiPaid - yogeshConsumed;  // what Sahil actually received net of Yogesh's card portion
@@ -774,7 +800,7 @@ function calcBalances() {
   const mudiOwesYogesh = adv - yogeshConsumed;
 
   return {
-    t, rate, adv,
+    t, rate, rateSource: er.source, rateDate: er.date, adv,
     sahilClaim, yogeshConsumed, mudiPaid, sahilNet,
     mudiOwesSahil, mudiOwesYogesh
   };
@@ -786,27 +812,62 @@ function escapeHtml(s) {
 /* ---------------- KPI summary ---------------- */
 function renderSummary() {
   const b = calcBalances();
-  const { rate, mudiOwesSahil, mudiOwesYogesh } = b;
-  const net = mudiOwesSahil + mudiOwesYogesh;
-  const tile = (label, colorVar, val) => {
-    const pos = val >= 0;
-    const dir = label.split('|');
-    const title = pos ? dir[0] : dir[1];
-    return `<div class="kpi" style="--tile-accent:${colorVar}">
-        <div class="label"><span class="dot"></span>${title}</div>
-        <div class="value ${pos?'':'pos'}">${fmtUsd(val)}</div>
-        <div class="alt">${fmtInr(val*rate)}</div>
-      </div>`;
-  };
-  const netTile = `<div class="kpi net">
-      <div class="label"><span class="dot"></span>${net>=0?'Mudi total outstanding':'Mudi in credit'}</div>
-      <div class="value">${fmtUsd(net)}</div>
-      <div class="alt">${fmtInr(net*rate)} · rate ${rate} · advance ${fmtUsd(b.adv)}</div>
-    </div>`;
-  document.getElementById('kpis').innerHTML =
-    tile('Mudi owes Sahil|Sahil owes Mudi', 'var(--s-sahil)', mudiOwesSahil) +
-    tile('Mudi owes Yogesh|Yogesh owes Mudi', 'var(--s-yogesh)', mudiOwesYogesh) +
-    netTile;
+  const { t, rate, rateSource, adv, sahilClaim, yogeshConsumed, mudiPaid, mudiOwesSahil, mudiOwesYogesh } = b;
+  const totalOutstanding = mudiOwesSahil + mudiOwesYogesh;
+
+  // Sahil paid (for Mudi) — INR native primary, USD equivalent secondary
+  const sahilInrForMudi = t.sahilForMudiINR;
+  const sahilUsdForMudi = t.sahilForMudiUSD;
+  const sahilForMudiUsdEquiv = sahilInrForMudi / rate + sahilUsdForMudi;
+
+  const ratePill = rateSource === 'live'
+    ? `<span class="rate-pill live" title="Live rate from ${escapeHtml(b.rateDate||'')}">● live ${rate.toFixed(2)}</span>`
+    : `<span class="rate-pill fallback" title="Live rate unavailable — using stored fallback">⚠ fallback ${rate.toFixed(2)}</span>`;
+
+  const raw = `<div class="kpi-tier raw">
+    <div class="kpi-mini" style="--tile-accent:var(--s-yogesh)">
+      <div class="label"><span class="dot"></span>Yogesh spends</div>
+      <div class="value">${fmtUsd(yogeshConsumed)}</div>
+      <div class="sub">${fmtInr(yogeshConsumed*rate)}</div>
+    </div>
+    <div class="kpi-mini" style="--tile-accent:var(--s-mudi)">
+      <div class="label"><span class="dot"></span>Mudi total payment</div>
+      <div class="value">${fmtUsd(mudiPaid)}</div>
+      <div class="sub">${fmtInr(mudiPaid*rate)}</div>
+    </div>
+    <div class="kpi-mini" style="--tile-accent:var(--s-sahil)">
+      <div class="label"><span class="dot"></span>Sahil paid (for Mudi)</div>
+      <div class="value">${sahilInrForMudi ? fmtInr(sahilInrForMudi) : fmtUsd(sahilUsdForMudi)}</div>
+      <div class="sub">≈ ${fmtUsd(sahilForMudiUsdEquiv)}${sahilUsdForMudi ? ` (incl. ${fmtUsd(sahilUsdForMudi)} USD-native)` : ''}</div>
+    </div>
+  </div>`;
+
+  const yogeshOwedDir = mudiOwesYogesh >= 0 ? 'Mudi owes Yogesh' : 'Yogesh owes Mudi';
+  const sahilOwedDir = mudiOwesSahil >= 0 ? 'Mudi owes Sahil' : 'Sahil owes Mudi';
+  const netDir = totalOutstanding >= 0 ? 'Mudi total outstanding' : 'Mudi in credit';
+
+  const settle = `<div class="kpi-tier settle">
+    <div class="kpi-mini" style="--tile-accent:var(--s-yogesh)">
+      <div class="label"><span class="dot"></span>${yogeshOwedDir}</div>
+      <div class="value ${mudiOwesYogesh<0?'neg':''}">${fmtUsd(mudiOwesYogesh)}</div>
+      <div class="formula">${fmtUsd(adv)} − ${fmtUsd(yogeshConsumed)}</div>
+      <div class="sub">${fmtInr(mudiOwesYogesh*rate)}</div>
+    </div>
+    <div class="kpi-mini" style="--tile-accent:var(--s-sahil)">
+      <div class="label"><span class="dot"></span>${sahilOwedDir}</div>
+      <div class="value ${mudiOwesSahil<0?'neg':''}">${fmtUsd(mudiOwesSahil)}</div>
+      <div class="formula">${fmtUsd(sahilClaim)} − (${fmtUsd(mudiPaid)} − ${fmtUsd(yogeshConsumed)})</div>
+      <div class="sub">${fmtInr(mudiOwesSahil*rate)}</div>
+    </div>
+    <div class="kpi-mini big">
+      <div class="label"><span class="dot"></span>${netDir} ${ratePill}</div>
+      <div class="value">${fmtUsd(totalOutstanding)}</div>
+      <div class="formula">Yogesh + Sahil outstanding</div>
+      <div class="sub">${fmtInr(totalOutstanding*rate)} · advance ${fmtUsd(adv)}</div>
+    </div>
+  </div>`;
+
+  document.getElementById('kpis').innerHTML = raw + settle;
 }
 
 /* ---------------- Entry section ---------------- */
@@ -1624,8 +1685,9 @@ function renderStepDone(c) {
 /* ---------------- Init ---------------- */
 document.getElementById('form-date').valueAsDate = new Date();
 refreshAddForm();
-fetchLiveRate(false);
-load();
+// Fire live rate fetch in parallel with load. If live rate arrives first, first render uses it.
+// If load finishes first, render uses fallback; live rate will re-render when it arrives.
+Promise.race([fetchLiveRate(false), new Promise(r => setTimeout(r, 1500))]).finally(() => load());
 </script>
 </body>
 </html>
