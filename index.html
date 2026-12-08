@@ -580,7 +580,7 @@ const FOR_OPTIONS = {
   sahil: [
     { value: 'mudi',   label: 'For Mudi (counts toward settlement)' },
     { value: 'yogesh', label: 'For Yogesh (drains advance, same as Yogesh entry)' },
-    { value: 'self',   label: 'Personal (does not affect settlement)' }
+    { value: 'self',   label: 'Personal (deducted from Mudi owes Sahil)' }
   ],
   mudi: [
     { value: 'payment-to-amex',  label: 'Payment to Amex card' },
@@ -699,6 +699,7 @@ async function load() {
     // Populate filter-for options based on current person
     populateFilterFor();
     render();
+    loadHistRates();
   } catch (e) {
     showStatus('Load failed: ' + e.message, true);
   }
@@ -757,6 +758,48 @@ function normalizedFor(e) {
   return '';
 }
 
+/* ---------------- Date-wise USD/INR rates ---------------- */
+let histRates = {};
+try { histRates = JSON.parse(localStorage.getItem('histRates') || '{}') || {}; } catch(e) { histRates = {}; }
+function rateFor(e) {
+  const d = isoDate(e && e.date);
+  if (d && histRates[d]) return histRates[d];
+  return effectiveRate().rate;
+}
+function toUsd(e) {
+  const v = Number(e.amount) || 0;
+  return e.currency === 'INR' ? v / rateFor(e) : v;
+}
+function usdEq(p, forVal) {
+  return state.entries
+    .filter(e => e.person === p && (!forVal || normalizedFor(e) === forVal))
+    .reduce((a, e) => a + toUsd(e), 0);
+}
+async function loadHistRates() {
+  const today = isoDate(new Date());
+  const dates = [...new Set((state.entries || [])
+    .filter(e => e.currency === 'INR')
+    .map(e => isoDate(e.date))
+    .filter(d => d && d < today && !histRates[d]))];
+  if (!dates.length) return;
+  let got = 0;
+  await Promise.all(dates.map(async d => {
+    const urls = [
+      `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${d}/v1/currencies/usd.min.json`,
+      `https://${d}.currency-api.pages.dev/v1/currencies/usd.min.json`
+    ];
+    for (const u of urls) {
+      try {
+        const r = await fetch(u); if (!r.ok) continue;
+        const j = await r.json();
+        if (j && j.usd && j.usd.inr) { histRates[d] = j.usd.inr; got++; return; }
+      } catch(e) { /* try next */ }
+    }
+  }));
+  try { localStorage.setItem('histRates', JSON.stringify(histRates)); } catch(e) {}
+  if (got) render();
+}
+
 function totals() {
   const filt = (p, forVal, cur) => state.entries
     .filter(e => e.person === p && (!forVal || normalizedFor(e) === forVal) && (!cur || e.currency === cur))
@@ -767,6 +810,12 @@ function totals() {
     sahilForYogeshUSD: filt('sahil','yogesh','USD'),
     sahilForYogeshINR: filt('sahil','yogesh','INR'),
     sahilTotal:  filt('sahil'),
+    // USD equivalents using the USD/INR rate on each entry's own date
+    sahilForMudiUsdEq:   usdEq('sahil','mudi'),
+    sahilForYogeshUsdEq: usdEq('sahil','yogesh'),
+    sahilPersonalUsdEq:  usdEq('sahil','self'),
+    sahilPersonalINR:    filt('sahil','self','INR'),
+    sahilPersonalUSD:    filt('sahil','self','USD'),
     mudiTotal:   filt('mudi'),
     // Yogesh only has one valid 'for' value ('self') — sum ALL yogesh entries
     // so anything with a missing or unexpected tag still counts. Negative refunds
@@ -803,18 +852,21 @@ function calcBalances() {
   const adv = Number(state.yogeshAdvance) || 0;
 
   // Sahil's claim on Mudi = Sahil-for-Mudi entries (INR converted + USD directly)
-  const sahilClaim = t.sahilForMudiINR / rate + t.sahilForMudiUSD;
+  // INR entries are converted at the USD/INR rate on the date they were paid
+  const sahilClaim = t.sahilForMudiUsdEq;
+  // Sahil's personal expenses (paid via Mudi's card) are deducted from what Mudi owes Sahil
+  const sahilPersonal = t.sahilPersonalUsdEq;
   // Yogesh consumed = own entries + sahil paid for yogesh entries (whether INR or USD)
-  const yogeshConsumed = t.yogeshTotal + t.sahilForYogeshUSD + (t.sahilForYogeshINR / rate);
+  const yogeshConsumed = t.yogeshTotal + t.sahilForYogeshUsdEq;
   const mudiPaid = t.mudiTotal;
   const sahilNet = mudiPaid - yogeshConsumed;  // what Sahil actually received net of Yogesh's card portion
 
-  const mudiOwesSahil = sahilClaim - sahilNet;
+  const mudiOwesSahil = sahilClaim - sahilPersonal - sahilNet;
   const mudiOwesYogesh = adv - yogeshConsumed;
 
   return {
     t, rate, rateSource: er.source, rateDate: er.date, adv,
-    sahilClaim, yogeshConsumed, mudiPaid, sahilNet,
+    sahilClaim, sahilPersonal, yogeshConsumed, mudiPaid, sahilNet,
     mudiOwesSahil, mudiOwesYogesh
   };
 }
@@ -825,13 +877,13 @@ function escapeHtml(s) {
 /* ---------------- KPI summary ---------------- */
 function renderSummary() {
   const b = calcBalances();
-  const { t, rate, rateSource, adv, sahilClaim, yogeshConsumed, mudiPaid, mudiOwesSahil, mudiOwesYogesh } = b;
+  const { t, rate, rateSource, adv, sahilClaim, sahilPersonal, yogeshConsumed, mudiPaid, mudiOwesSahil, mudiOwesYogesh } = b;
   const totalOutstanding = mudiOwesSahil + mudiOwesYogesh;
 
   // Sahil paid (for Mudi) — INR native primary, USD equivalent secondary
   const sahilInrForMudi = t.sahilForMudiINR;
   const sahilUsdForMudi = t.sahilForMudiUSD;
-  const sahilForMudiUsdEquiv = sahilInrForMudi / rate + sahilUsdForMudi;
+  const sahilForMudiUsdEquiv = sahilClaim;  // date-wise rates
 
   const ratePill = rateSource === 'live'
     ? `<span class="rate-pill live" title="Live rate from ${escapeHtml(b.rateDate||'')}">● live ${rate.toFixed(2)}</span>`
@@ -851,7 +903,12 @@ function renderSummary() {
     <div class="kpi-mini" style="--tile-accent:var(--s-sahil)">
       <div class="label"><span class="dot"></span>Sahil paid (for Mudi)</div>
       <div class="value">${sahilInrForMudi ? fmtInr(sahilInrForMudi) : fmtUsd(sahilUsdForMudi)}</div>
-      <div class="sub">≈ ${fmtUsd(sahilForMudiUsdEquiv)}${sahilUsdForMudi ? ` (incl. ${fmtUsd(sahilUsdForMudi)} USD-native)` : ''}</div>
+      <div class="sub">≈ ${fmtUsd(sahilForMudiUsdEquiv)} at payment-date rates${sahilUsdForMudi ? ` (incl. ${fmtUsd(sahilUsdForMudi)} USD-native)` : ''}</div>
+    </div>
+    <div class="kpi-mini" style="--tile-accent:var(--s-sahil)">
+      <div class="label"><span class="dot"></span>Sahil personal</div>
+      <div class="value">${fmtUsd(sahilPersonal)}</div>
+      <div class="sub">deducted from Mudi owes Sahil</div>
     </div>
   </div>`;
 
@@ -869,7 +926,7 @@ function renderSummary() {
     <div class="kpi-mini" style="--tile-accent:var(--s-sahil)">
       <div class="label"><span class="dot"></span>${sahilOwedDir}</div>
       <div class="value ${mudiOwesSahil<0?'neg':''}">${fmtUsd(mudiOwesSahil)}</div>
-      <div class="formula">${fmtUsd(sahilClaim)} − (${fmtUsd(mudiPaid)} − ${fmtUsd(yogeshConsumed)})</div>
+      <div class="formula">${fmtUsd(sahilClaim)} − ${fmtUsd(sahilPersonal)} personal − (${fmtUsd(mudiPaid)} − ${fmtUsd(yogeshConsumed)})</div>
       <div class="sub">${fmtInr(mudiOwesSahil*rate)}</div>
     </div>
     <div class="kpi-mini big">
@@ -931,8 +988,8 @@ function renderSection() {
     : list.map(e => {
         const cur = e.currency || cfg.defaultCurrency;
         const conv = cur === 'INR'
-          ? `<span class="conv">≈ ${fmtUsd(e.amount/rate)}</span>`
-          : `<span class="conv">≈ ${fmtInr(e.amount*rate)}</span>`;
+          ? `<span class="conv">≈ ${fmtUsd(e.amount/rateFor(e))}</span>`
+          : `<span class="conv">≈ ${fmtInr(e.amount*rateFor(e))}</span>`;
         const nf = normalizedFor(e);
         const forCls = FOR_BADGE_CLASS[nf] || 'self';
         const forLbl = FOR_LABEL[nf] || (nf || '—');
@@ -952,11 +1009,11 @@ function renderSection() {
   // Subtotal — sum in the "natural" currency of this tab
   const subtotalUSD = list.reduce((a,b) => {
     const v = Number(b.amount);
-    return a + ((b.currency === 'INR') ? v/rate : v);
+    return a + ((b.currency === 'INR') ? v/rateFor(b) : v);
   }, 0);
   const subtotalINR = list.reduce((a,b) => {
     const v = Number(b.amount);
-    return a + ((b.currency === 'INR') ? v : v*rate);
+    return a + ((b.currency === 'INR') ? v : v*rateFor(b));
   }, 0);
   document.getElementById('subtotal').innerHTML =
     `<span>Subtotal <span class="count">· ${list.length} entr${list.length===1?'y':'ies'}</span></span>` +
@@ -1083,7 +1140,7 @@ function exportCSV() {
   const rows = [['Person','For','Currency','Amount','USD equivalent','Date','Comment','Source','Card']];
   state.entries.slice().sort((a,b)=>(a.person).localeCompare(b.person) || (b.date||'').localeCompare(a.date||''))
     .forEach(e => {
-      const usd = e.currency === 'INR' ? Number(e.amount)/rate : Number(e.amount);
+      const usd = e.currency === 'INR' ? Number(e.amount)/rateFor(e) : Number(e.amount);
       rows.push([e.person, e.for||'', e.currency, Number(e.amount).toFixed(2), usd.toFixed(2), isoDate(e.date), e.comment||'', e.source||'', e.card||'']);
     });
   const csv = rows.map(r => r.map(c => {
@@ -1101,7 +1158,7 @@ function exportCSV() {
 /* ---------------- Print ---------------- */
 function buildPrint() {
   const b = calcBalances();
-  const { t, rate, adv, sahilClaim, yogeshConsumed, mudiPaid, sahilNet, mudiOwesSahil, mudiOwesYogesh } = b;
+  const { t, rate, adv, sahilClaim, sahilPersonal, yogeshConsumed, mudiPaid, sahilNet, mudiOwesSahil, mudiOwesYogesh } = b;
   const net = mudiOwesSahil + mudiOwesYogesh;
   const fmtP = (v,c) => c==='INR' ? fmtInr(v) : ((v<0?'-':'')+fmtUsd(v));
   const dsort = (a,b) => { const ta=dateMs(a.date), tb=dateMs(b.date); if(isNaN(ta)&&isNaN(tb))return 0; if(isNaN(ta))return 1; if(isNaN(tb))return -1; return tb-ta; };
@@ -1136,7 +1193,7 @@ function openLedgers() { renderLedgers(); document.getElementById('ledger-modal'
 function closeLedgers() { document.getElementById('ledger-modal').classList.remove('show'); }
 function renderLedgers() {
   const b = calcBalances();
-  const { t, rate, adv, sahilClaim, yogeshConsumed, mudiPaid, sahilNet, mudiOwesSahil, mudiOwesYogesh } = b;
+  const { t, rate, adv, sahilClaim, sahilPersonal, yogeshConsumed, mudiPaid, sahilNet, mudiOwesSahil, mudiOwesYogesh } = b;
   const dsort = (a,b) => { const ta=dateMs(a.date), tb=dateMs(b.date); if(isNaN(ta)&&isNaN(tb))return 0; if(isNaN(ta))return 1; if(isNaN(tb))return -1; return tb-ta; };
   const entriesFor = p => state.entries.filter(e => e.person === p).sort(dsort);
   const renderEntries = (list) => list.length === 0 ? '<div class="empty">No entries</div>'
@@ -1156,6 +1213,7 @@ function renderLedgers() {
   const sahilHtml = `<div class="ledger-section">
       <h3>Sahil <span class="person-badge">${sahilE.length} entries</span></h3>
       <div class="bline"><span>Claim on Mudi (for=mudi entries)</span><span class="tnum">${fmtInr(t.sahilForMudiINR)} + ${fmtUsd(t.sahilForMudiUSD)}<br><small>≈ ${fmtUsd(sahilClaim)}</small></span></div>
+      <div class="bline"><span>Less: Sahil personal (paid via Mudi's card)</span><span class="tnum">− ${fmtUsd(sahilPersonal)}</span></div>
       <div class="bline"><span>Paid for Yogesh (drains advance)</span><span class="tnum">${fmtInr(t.sahilForYogeshINR)} + ${fmtUsd(t.sahilForYogeshUSD)}</span></div>
       <div class="bline"><span>Mudi's net repayment to Sahil</span><span class="tnum">${fmtUsd(sahilNet)}</span></div>
       <div class="bline total ${mudiOwesSahil>=0?'owed':'owes'}"><span>${mudiOwesSahil>=0?'Mudi owes Sahil':'Sahil owes Mudi'}</span><span class="tnum">${fmtUsd(mudiOwesSahil)} · ${fmtInr(mudiOwesSahil*rate)}</span></div>
@@ -1213,7 +1271,7 @@ function renderTimeChart() {
   series.forEach(s => {
     const evs = state.entries.filter(e => e.person===s.key && !isNaN(dateMs(e.date)))
       .map(e => ({ t: dateMs(e.date),
-                   usd: e.currency === 'INR' ? Number(e.amount)/rate : Number(e.amount) }))
+                   usd: e.currency === 'INR' ? Number(e.amount)/rateFor(e) : Number(e.amount) }))
       .sort((a,b) => a.t - b.t);
     let cum = 0;
     s.points = evs.map(ev => { cum += ev.usd; return { t: ev.t, y: cum }; });
